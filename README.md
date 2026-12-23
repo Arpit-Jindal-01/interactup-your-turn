@@ -51,4 +51,4 @@ If you empty `projectId` in `src/lib/firebase-config.js`, it saves everything in
 
 ## Credits
 
-Facts, links and committee photos: interactup.in and InteractUp's Unstop listings, read on 23 December 2026. Fonts: Anybody and Hind (SIL Open Font License). Opening takes are computer-read samples and are labelled that way.
+Facts, links and committee photos: interactup.in and InteractUp's Unstop listings, read on 23 December 2026. Fonts: Anybody and Hind (SIL Open Font License). The four sample arguments were written for this demo and use AI voices from elevenlabs.io. They are labelled that way on the site.
