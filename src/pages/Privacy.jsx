@@ -1,4 +1,6 @@
 import { useTitle, Out } from '../ui/Chrome.jsx';
+import PageHero from '../ui/PageHero.jsx';
+import Mouth from '../ui/Mouth.jsx';
 import { LINKS } from '../data/content.js';
 const PARTS = [
   ['Who can hear you', 'Anyone with your link can open it, so share it with people you trust. Your recording goes on the public website only if you ticked the publishing box and the InteractUp team approved it.'],
@@ -9,6 +11,6 @@ const PARTS = [
 ];
 export default function Privacy() {
   useTitle('Your recordings and privacy');
-  return <main className="page"><h1>Your voice stays yours</h1><p className="lead">Recordings are private until you choose otherwise.</p>
+  return <main className="page"><PageHero title="Your voice stays yours" lead="Recordings are private until you choose otherwise." art={<Mouth side="against" zipped />} />
     <dl className="terms">{PARTS.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></main>;
 }

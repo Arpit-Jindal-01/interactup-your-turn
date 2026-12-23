@@ -8,6 +8,7 @@ import { ChainGhost, Problem } from '../ui/States.jsx';
 import Headline from '../ui/Headline.jsx';
 import Take from '../ui/Take.jsx';
 import Recorder from '../ui/Recorder.jsx';
+import { forgetTurn } from '../lib/turns.js';
 import { store, postTake, other, isLocal } from '../lib/store.js';
 import { useTitle, Out } from '../ui/Chrome.jsx';
 
@@ -33,10 +34,10 @@ export default function Thread() {
   const post = async (take, audio) => { const n = await postTake({ thread: t, take, audio }); setAsFriend(false); if (n === id) { await load(); burst(innerWidth * 0.5, innerHeight * 0.62); } else go(`/t/${n}`, { state: { fresh: true } }); };
   return <main className="thread">
     <div className="stage-head"><p className={`status ${t.status}`}>{t.sample ? 'Sample' : { unlisted: 'Private link', pending: 'With the team', approved: 'Published', rejected: 'Private link' }[t.status]}</p>
-      <Headline text={t.topic.en} hi={t.topic.hi} />{t.sample && <p className="lead">This is a sample with computer-read voices, so you can hear how it works. Reply to start a real one.</p>}
+      <Headline intro text={t.topic.en} hi={t.topic.hi} />{t.sample && <p className="lead">This is a sample with computer-read voices, so you can hear how it works. Reply to start a real one.</p>}
       {both && <Duet takes={t.takes} onTake={setSpeaking} plain />}</div>
     <div className="chain">
-      {t.takes.map((x) => <Take key={x.id} take={x} speaking={speaking === x.id} mine={!!x.uid && x.uid === me} />)}
+      {t.takes.map((x) => <Take key={x.id} take={x} speaking={speaking === x.id} mine={!!x.uid && x.uid === me} onRemove={() => t.takes.filter((y) => y.uid === me).length < 2 && forgetTurn(id)} />)}
       {!waiting && <Recorder key={t.takes.length} topic={t.topic.en} side={other(last.side)} invite={`${last.sample ? 'Disagree?' : last.name + ' is waiting for your answer.'} Your turn.`} onPost={post} />}
     </div>
     {waiting && <Share t={t} last={last} onFriend={() => setAsFriend(true)} />}
@@ -54,8 +55,8 @@ function Share({ t, last, onFriend }) {
   const msg = `“${t.topic.en}.” I’ve argued ${last.side}. You get 30 seconds to change my mind: ${url}`;
   return <section className="share" aria-labelledby="sh"><h2 id="sh">Your link is ready. Who’ll disagree with you?</h2>
     {isLocal && <p className="preview">Demo mode: this link opens only in this browser.</p>}
-    <p className="start"><Out className="btn" href={`https://wa.me/?text=${encodeURIComponent(msg)}`}>Send on WhatsApp</Out>
-      <button className="btn line" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); toast('Link copied'); setTimeout(() => setCopied(false), 2500); } catch { prompt('Copy your link', url); } }}>{copied ? 'Link copied' : 'Copy link'}</button>
+    <p className="start"><Out className="btn big" data-magnet="" href={`https://wa.me/?text=${encodeURIComponent(msg)}`}>Send on WhatsApp</Out>
+      <button className="btn line big" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); toast('Link copied'); setTimeout(() => setCopied(false), 2500); } catch { prompt('Copy your link', url); } }}>{copied ? 'Link copied' : 'Copy link'}</button>
       {isLocal && <button className="textlink" onClick={onFriend}>Answer as your friend</button>}</p>
   </section>;
 }

@@ -3,6 +3,7 @@ import { store, demo, setDemo, configured, isOpen, newId, ist } from '../lib/sto
 import { closing, byDate, EventRow } from '../ui/Events.jsx';
 import Take from '../ui/Take.jsx';
 import Field from '../ui/Field.jsx';
+import PageHero from '../ui/PageHero.jsx';
 import Mouth from '../ui/Mouth.jsx';
 import Headline from '../ui/Headline.jsx';
 import { useTitle } from '../ui/Chrome.jsx';
@@ -24,13 +25,12 @@ export default function Team() {
   const [err, setErr] = useState('');
   useEffect(() => { let off; if (demo || configured) store.onAdmin(setWho).then((f) => { off = f; }).catch(() => setErr('The dashboard didn’t load. Refresh to try again.')); return () => off?.(); }, []);
   if (demo || who?.admin) return <Desk who={who} />;
-  return <main className="page"><div className="hero-pair"><div className="stack"><h1>Run the whole site from here</h1>
-    <p className="lead">Post events, check recordings, read enquiries and set the day’s topic. No code needed.</p>
-    <p className="start"><button className="btn" onClick={() => setDemo(true)}>Try the demo dashboard</button>
+  return <main className="page"><PageHero title="Run the whole site from here" lead="Post events, check recordings, read enquiries and set the day’s topic. No code needed." art={<div className="pair"><Mouth side="for" /><Mouth side="against" /></div>}>
+    <p className="start"><button className="btn big" data-magnet="" onClick={() => setDemo(true)}>Try the demo dashboard</button>
       {configured && !who?.email && <button className="btn line" onClick={() => store.signIn().catch(() => setErr('Sign-in didn’t finish. Try again.'))}>Team sign-in with Google</button>}</p>
     <p className="small">The demo works like the real one, but saves only in your browser.</p>
     {who?.email && <p role="alert">{who.email} isn’t on the team list. Ask an admin to add it, or <button className="inline" onClick={() => store.signOut()}>use another account</button>.</p>}
-    {err && <p role="alert">{err}</p>}</div><div className="pair"><Mouth side="for" /><Mouth side="against" /></div></div></main>;
+    {err && <p role="alert">{err}</p>}</PageHero></main>;
 }
 
 function Desk({ who }) {
@@ -89,5 +89,5 @@ function Topic({ now, onSet }) {
     <Field label="A statement people can disagree with" required maxLength={70} value={en} onChange={setEn} />
     <Field label="In Hindi (optional)" lang="hi" maxLength={100} value={hi} onChange={setHi} />
     <p className="start"><button className="btn" disabled={busy}>{busy ? 'Publishing…' : 'Publish topic'}</button></p><p className="small">Tomorrow the site goes back to its own list of seven topics.</p></form>
-    <section className="preview-box"><h3>{en.trim() ? 'How it will look' : 'On the homepage now'}</h3><Headline preview text={en.trim() || now?.en || '…'} hi={en.trim() ? hi : now?.hi} /></section></div>;
+    <section className="preview-box"><h3>{en.trim() ? 'How it will look' : 'On the homepage now'}</h3><Headline as="p" text={en.trim() || now?.en || '…'} hi={en.trim() ? hi : now?.hi} /></section></div>;
 }
