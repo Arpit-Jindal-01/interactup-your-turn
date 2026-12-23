@@ -7,12 +7,14 @@ import '@fontsource/hind/latin-600.css';
 import '@fontsource/hind/devanagari-600.css';
 import './styles.css';
 import Shell from './ui/Chrome.jsx';
+import PageHero from './ui/PageHero.jsx';
+import Mouth from './ui/Mouth.jsx';
 import Home from './pages/Home.jsx';
 import { Topics, TopicPage } from './pages/Turn.jsx';
 import Thread from './pages/Thread.jsx';
 
 const page = (load) => () => load().then((m) => ({ Component: m.default }));
-const Missing = () => <main className="page"><h1>This page has gone quiet</h1><p className="lead">The link may be old or mistyped.</p><p className="start"><Link className="btn" to="/">Go to today’s topic</Link></p></main>;
+const Missing = () => <main className="page"><PageHero title="This page has gone quiet" lead="The link may be old or mistyped." art={<Mouth zipped side="for" />}><p className="start"><Link className="btn big" data-magnet="" to="/">Go to today’s topic</Link></p></PageHero></main>;
 function Crash() {
   console.error(useRouteError());
   return <main className="page"><h1>This page didn’t load</h1><p className="lead">The site may have been updated while you were here. Refreshing usually fixes it.</p><p className="start"><button className="btn" onClick={() => location.reload()}>Refresh the page</button></p></main>;
