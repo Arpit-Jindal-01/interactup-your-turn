@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { play, stopAll } from '../lib/voice.js';
 import { audioFor } from '../lib/store.js';
 import Mouth from './Mouth.jsx';
-import { SIDE } from './Take.jsx';
+import { SIDE, wordsSaid } from './Take.jsx';
 
 /** Plays takes in order, one mouth at a time. start([0]) plays just the first. */
 export function useDuet(takes, onTake) {
@@ -37,13 +37,13 @@ export function useDuet(takes, onTake) {
 /** A whole conversation. The words light up as they are spoken. */
 export default function Duet({ takes, title, onTake, plain }) {
   const d = useDuet(takes, onTake), t = d.take;
-  const words = t?.text?.split(' ') || [];
+  const words = t?.text?.split(' ') || [], said = t ? wordsSaid(t, d.at) : 0;
   const button = <button className={`btn ${plain ? '' : 'big'}`} onClick={d.toggle}>{t ? 'Stop' : 'Play the conversation'}</button>;
   if (plain) return <div className={`duet plain ${t ? 'on ' + t.side : ''}`}><Mouth side="for" />{button}<Mouth side="against" /></div>;
   return <div className={`duet ${t ? 'on ' + t.side : ''}`}>
     <Mouth side="for" /><Mouth side="against" />
-    <div className="script">{t
-      ? <p key={d.now} className={words.length > 34 ? 'long' : ''}>{words.length ? words.map((w, i) => <span key={i} className={i < d.at * words.length * 1.04 ? 'said' : ''}>{w} </span>) : `${SIDE[t.side]}, ${t.name}`}</p>
+    <div className="script">{t && <small>{SIDE[t.side]}: {t.name}</small>}{t
+      ? <p key={d.now} className={words.length > 34 ? 'long' : ''}>{words.length ? words.map((w, i) => <span key={i} className={i < said ? 'said' : ''}>{w} </span>) : `${SIDE[t.side]}, ${t.name}`}</p>
       : <h3>{title}</h3>}</div>
     {button}</div>;
 }

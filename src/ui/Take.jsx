@@ -7,6 +7,11 @@ import { ask, toast } from './Toast.jsx';
 export const SIDE = { for: 'For', against: 'Against' };
 export const clock = (s) => `0:${String(Math.max(0, Math.round(s))).padStart(2, '0')}`;
 
+/** How many words of a take have been said at this point (0 to 1) of its audio. */
+export function wordsSaid(take, at) {
+  const n = take.text?.split(' ').length || 0;
+  return take.marks?.length === n ? (at > 0 ? take.marks.filter((m) => m <= at + 0.004).length : 0) : Math.ceil(at * n * 1.04);
+}
 export function Wave({ peaks, at = 0 }) {
   return <span className="wave" aria-hidden="true">{peaks.map((p, i) => <s key={i} className={i / peaks.length < at ? 'on' : ''} style={{ height: `${p * 100}%` }} />)}</span>;
 }
@@ -35,7 +40,7 @@ export default function Take({ take, mine, onRemove, big, speaking, children }) 
   }
   return <article className={`take ${take.side} ${big ? 'big' : ''} ${speaking || state === 'playing' ? 'speaking' : ''}`}>
     {big && <Mouth side={take.side} />}
-    <header><strong>{SIDE[take.side]}</strong><span>{take.name}{take.sample && ', computer-read'}{take.from && `, ${take.from}`}</span></header>
+    <header><strong>{SIDE[take.side]}</strong><span>{take.name}{take.sample && take.peaks && ', AI voice by elevenlabs.io'}{take.from && `, ${take.from}`}</span></header>
     {voiced && state !== 'gone' && <div className="player">
       <PlayButton playing={state === 'playing'} busy={state === 'loading'} onClick={toggle} label={`${state === 'playing' ? 'Stop' : 'Play'} ${take.name}, ${SIDE[take.side].toLowerCase()}, ${take.secs} seconds`} />
       <Wave peaks={take.peaks} at={at} /><time>{clock(state === 'playing' ? take.secs * (1 - at) : take.secs)}</time>
