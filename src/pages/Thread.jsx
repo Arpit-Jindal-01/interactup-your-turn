@@ -34,7 +34,7 @@ export default function Thread() {
   const post = async (take, audio) => { const n = await postTake({ thread: t, take, audio }); setAsFriend(false); if (n === id) { await load(); burst(innerWidth * 0.5, innerHeight * 0.62); } else go(`/t/${n}`, { state: { fresh: true } }); };
   return <main className="thread">
     <div className="stage-head"><p className={`status ${t.status}`}>{t.sample ? 'Sample' : { unlisted: 'Private link', pending: 'With the team', approved: 'Published', rejected: 'Private link' }[t.status]}</p>
-      <Headline intro text={t.topic.en} hi={t.topic.hi} />{t.sample && <p className="lead">This is a sample with computer-read voices, so you can hear how it works. Reply to start a real one.</p>}
+      <Headline intro text={t.topic.en} hi={t.topic.hi} />{t.sample && <p className="lead">This is a sample we wrote, so you can hear how it works. Reply to start a real one.</p>}
       {both && <Duet takes={t.takes} onTake={setSpeaking} plain />}</div>
     <div className="chain">
       {t.takes.map((x) => <Take key={x.id} take={x} speaking={speaking === x.id} mine={!!x.uid && x.uid === me} onRemove={() => t.takes.filter((y) => y.uid === me).length < 2 && forgetTurn(id)} />)}

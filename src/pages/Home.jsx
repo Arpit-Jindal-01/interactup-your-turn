@@ -9,25 +9,26 @@ import { EventRow, NextUp, byDate } from '../ui/Events.jsx';
 import { store, dailyTopic, isOpen } from '../lib/store.js';
 import { hey } from '../lib/sfx.js';
 import { COMMITTEE, EVENTS, LINKS, TOPICS } from '../data/content.js';
-import { FULL_SAMPLE } from '../data/samples.js';
+import { DUELS, FULL_SAMPLE } from '../data/samples.js';
 import { Out, showMic, useTitle } from '../ui/Chrome.jsx';
-import { Wave } from '../ui/Take.jsx';
 
 export default function Home() {
   useTitle();
   const [today, setToday] = useState(dailyTopic);
   const [picked, setPicked] = useState(null);
   const [events, setEvents] = useState(EVENTS);
-  const [chains, setChains] = useState([FULL_SAMPLE]);
+  const [chains, setChains] = useState(DUELS);
+  const [heard, setHeard] = useState(0);
   const topic = picked || today;
   const shuffle = () => { hey(); const rest = TOPICS.filter((t) => t.id !== topic.id); setPicked(rest[Math.floor(Math.random() * rest.length)]); };
   useEffect(() => {
     store.today().then(setToday);
     store.listEvents().then(setEvents);
-    store.listApproved().then((t) => { const full = t.filter((x) => x.takes.length > 1); if (full.length) setChains(full.slice(0, 3)); }).catch(() => {});
+    store.listApproved().then((t) => { const full = t.filter((x) => x.takes.length > 1); setChains([...full, ...DUELS].slice(0, 5)); }).catch(() => {});
   }, []);
   const open = events.filter((e) => isOpen(e)).sort(byDate);
   const next = open.find((e) => e.closes);
+  const chain = chains[heard];
   const record = () => { if (!showMic()) document.querySelector('.halves').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   return <main>
     <Hero takes={FULL_SAMPLE.takes} onRecord={record} />
@@ -39,11 +40,9 @@ export default function Home() {
     <Tale />
 
     <section className="band"><h2>Hear one go back and forth</h2>
-      <Duet key={chains[0].id} takes={chains[0].takes} title={chains[0].topic.en} />
-      <p>{chains[0].sample ? 'This sample uses computer-read voices. ' : ''}<Link to={`/t/${chains[0].id}`}>Open the conversation and vote</Link></p>
-      {chains.length > 1 && <ul className="chains">{chains.slice(1).map((c) => <li key={c.id}><Link to={`/t/${c.id}`}><b>{c.topic.en}</b>
-        <span className="mini">{c.takes.slice(0, 4).map((t) => <span key={t.id} className={t.side}>{t.peaks ? <Wave peaks={t.peaks} at={1} /> : t.text?.slice(0, 40)}</span>)}</span>
-        <span className="small">{[...new Set(c.takes.map((t) => t.name))].join(' and ')}</span></Link></li>)}</ul>}
+      <div className="chips" role="group" aria-label="Pick an argument">{chains.map((c, i) => <button key={c.id} aria-pressed={i === heard} onClick={() => setHeard(i)}>{c.topic.en}</button>)}</div>
+      <Duet key={chain.id} takes={chain.takes} title={chain.topic.en} />
+      <p>{chain.sample && 'We wrote this sample. AI voices by elevenlabs.io. '}<Link to={`/t/${chain.id}`}>Open the conversation and vote</Link></p>
     </section>
 
     <Doors />

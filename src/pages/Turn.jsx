@@ -16,7 +16,7 @@ export function Topics() {
   useEffect(() => { store.today().then(setToday); }, []);
   const list = today && !TOPICS.some((t) => t.id === today.id) ? [today, ...TOPICS] : TOPICS;
   const done = (t) => turns.find((x) => x.topic.id === t.id), n = list.filter(done).length;
-  return <main className="page topics-page"><PageHero title="Pick a topic. Take a side." lead="One person has already spoken on each. You’ll take the other side."
+  return <main className="page topics-page"><PageHero title="Pick a topic. Take a side." lead="Each one starts with a point. You’ll take the other side."
       art={<div className="tally"><p className="mouths" aria-hidden="true">{list.map((t) => <Mouth key={t.id} still side={done(t)?.side || 'for'} zipped={!done(t)} grin={1} />)}</p>
         <p>{n ? `You’ve spoken on ${n} of ${list.length}.` : `${list.length} topics, and you haven’t spoken on any yet.`}</p></div>} />
     <ul className="topics">{list.map((t) => { const s = SAMPLES.find((x) => x.topic.id === t.id)?.takes[0].side, mine = done(t), side = s ? (s === 'for' ? 'against' : 'for') : 'for';
@@ -30,5 +30,5 @@ export function TopicPage() {
   const topic = TOPICS.find((t) => t.id === topicId);
   useTitle(topic?.en || 'Topic not found');
   if (!topic) return <main className="page"><PageHero title="We don’t have that topic any more" art={<Mouth zipped side="for" />}><p className="start"><Link className="btn big" to="/turn">Pick another one</Link></p></PageHero></main>;
-  return <main><Stage key={topic.id} topic={topic} intro><p className="lead">Listen for 30 seconds, then record the other side. <Link to="/turn">All topics</Link></p></Stage></main>;
+  return <main><Stage key={topic.id} topic={topic} intro><p className="lead">Take in one side, then record the other. <Link to="/turn">All topics</Link></p></Stage></main>;
 }
