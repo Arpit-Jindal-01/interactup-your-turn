@@ -4,7 +4,7 @@ Someone makes a point in 30 seconds. You record the other side. You send the lin
 
 Built for Round 1 of the InteractUp Nexus National Hackathon.
 
-- **Live site:** https://interactup-your-turn.netlify.app
+- **Live site:** https://interactup-your-turn.vercel.app
 - **Walkthrough video:** _add link_
 
 ## What's in it
@@ -28,7 +28,7 @@ npm install
 npm run dev
 ```
 
-Without Firebase settings it saves everything in your own browser, so shared links won't open for other people.
+If you empty `projectId` in `src/lib/firebase-config.js`, it saves everything in your own browser, so shared links won't open for other people.
 
 ## Connect Firebase (about 10 minutes, free Spark plan)
 
@@ -38,7 +38,7 @@ Without Firebase settings it saves everything in your own browser, so shared lin
 4. **Firestore > Rules:** paste `firestore.rules` and publish.
 5. **Firestore > Indexes:** add a composite index on `threads`: `status` ascending, `createdAt` descending.
 6. **Firestore > Data:** create a collection called `admins`. Add a document whose ID is your Google email address. Any field will do.
-7. Copy `env.example` to `.env` and fill in the four values from **Project settings**. Add the same four to your host.
+7. Put the four values from **Project settings** in `src/lib/firebase-config.js`. They are public by design; the rules protect the data.
 8. **Authentication > Settings > Authorised domains:** add your live domain.
 
 ## How it works
