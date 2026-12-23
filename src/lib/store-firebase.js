@@ -1,18 +1,14 @@
+import config from './firebase-config.js';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut as out } from 'firebase/auth';
 import {
-  getFirestore, connectFirestoreEmulator, doc, collection, getDoc, getDocs, setDoc, updateDoc, addDoc, writeBatch,
+  getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, addDoc, writeBatch,
   query, where, orderBy, limit, serverTimestamp, arrayUnion, getCountFromServer, deleteDoc,
 } from 'firebase/firestore';
 
-const e = import.meta.env;
-const app = initializeApp({
-  apiKey: e.VITE_FIREBASE_API_KEY, authDomain: e.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: e.VITE_FIREBASE_PROJECT_ID, appId: e.VITE_FIREBASE_APP_ID,
-});
+const app = initializeApp(config);
 const auth = getAuth(app);
 const db = getFirestore(app);
-if (e.VITE_FIRESTORE_EMULATOR) connectFirestoreEmulator(db, '127.0.0.1', 8080);
 
 const ready = new Promise((ok) => { const stop = onAuthStateChanged(auth, () => { stop(); ok(); }); });
 /** Visitors get an anonymous id the first time they post, vote or send something. */

@@ -1,8 +1,8 @@
 import { SAMPLES, FULL_SAMPLE } from '../data/samples.js';
 import { EVENTS, TOPICS } from '../data/content.js';
+import config from './firebase-config.js';
 
-const env = import.meta.env;
-export const configured = !!env.VITE_FIREBASE_PROJECT_ID;
+export const configured = !!config.projectId;
 const flag = { get: () => { try { return sessionStorage.getItem('demo') === '1'; } catch { return false; } } };
 export const demo = flag.get();
 export const setDemo = (on) => {
