@@ -65,14 +65,6 @@ main > .stage .stage-head { padding-top: clamp(3rem, 7vw, 6rem); }
 .band { display: grid; gap: var(--s5); padding-top: var(--gap-section); }
 .band > :not(.duet) { margin-inline: var(--pad); }
 .block { padding: var(--gap-section) var(--pad) 0; display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); }
-.chains { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--s6); }
-.chains a { display: grid; gap: var(--s3); text-decoration: none; }
-.chains b { font-size: 1.25rem; }
-.chains a:hover b { text-decoration: underline; }
-.mini { display: grid; gap: .35rem; }
-.mini > span { width: 82%; padding: .7rem 1rem; color: var(--on-for); border-radius: var(--r-m) var(--r-m) var(--r-m) 0; background: var(--for); }
-.mini > .against { background: var(--against); justify-self: end; border-radius: var(--r-m) var(--r-m) 0 var(--r-m); }
-.mini .wave { height: 1.9rem; }
 .doors { margin-top: var(--gap-section); display: flex; background: var(--paper); border-block: 2px solid var(--ink); }
 .doors a { flex: 1 1 0; min-width: 0; overflow: clip; min-height: clamp(22rem, 38vw, 34rem); padding: clamp(1.4rem, 2.2vw, 2.2rem); text-decoration: none; display: flex; flex-direction: column; justify-content: flex-end; gap: .6rem; transition: flex-grow .5s var(--spring), background .25s, color .25s; }
 .doors a + a { border-left: 2px solid var(--ink); }

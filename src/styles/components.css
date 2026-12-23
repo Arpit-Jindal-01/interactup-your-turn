@@ -200,13 +200,16 @@ button.mouth:hover { transform: scale(1.07) rotate(-2deg); }
 .duet.on.for .mouth.for, .duet.on.against .mouth.against { transform: scale(1.14); }
 .duet.on.for:not(.plain) .mouth.against { transform: translateX(45%); }
 .duet.on.against:not(.plain) .mouth.for { transform: translateX(-45%); }
-.duet .script { position: relative; z-index: 1; max-width: min(56rem, 58vw); min-height: 15rem; display: grid; align-items: center; pointer-events: none; }
+.duet .script { position: relative; z-index: 1; max-width: min(56rem, 58vw); min-height: 15rem; display: grid; align-content: center; pointer-events: none; }
 .duet h3 { font: 900 clamp(2.6rem, 7vw, 6.6rem)/.92 var(--display); font-stretch: 54%; }
 .script p { font: 800 clamp(1.9rem, 4.3vw, 4rem)/1.02 var(--display); font-stretch: 60%; animation: slip .35s var(--spring); }
 .script .long { font-size: clamp(1.5rem, 3.2vw, 2.9rem); }
 .script span { transition: color .15s; }
 .on.for .script .said { color: var(--on-for); }
 .on.against .script .said { color: var(--ink); }
+
+.script small { display: block; font: 600 var(--t-l)/1.3 var(--body); margin-bottom: .8rem; color: var(--on-for); }
+.on.against .script small { color: var(--ink); }
 .duet .btn { position: relative; z-index: 1; }
 .duet .btn:hover { background: var(--go); border-color: var(--go); color: var(--ink); }
 .duet.plain { --mw: clamp(4.6rem, 9vw, 7rem); display: flex; align-items: center; gap: 1.2rem; }
