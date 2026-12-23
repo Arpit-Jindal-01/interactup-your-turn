@@ -47,6 +47,7 @@ If you empty `projectId` in `src/lib/firebase-config.js`, it saves everything in
 - **Recording:** MediaRecorder captures the voice, then the browser converts it to MP3, because phones record in different formats and don't all play each other's. A full take is about 200 KB and is stored in Firestore, so no paid file storage is needed.
 - **Privacy:** recordings are unlisted. A conversation is published only when every speaker ticks the box and the team approves it. Replying to a public conversation starts a new private one.
 - **Content:** everything about InteractUp is in `src/data/content.js`.
+- **Look:** every colour, text size, space, corner and speed is a token in `src/styles/tokens.css`. Shared parts are in `components.css`, page layouts in `pages.css`.
 
 ## Credits
 
