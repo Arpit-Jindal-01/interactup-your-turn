@@ -1,50 +1,36 @@
-import { lazy, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
+import { createBrowserRouter, Link, useRouteError } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import '@fontsource-variable/anybody/standard.css';
 import '@fontsource/hind/latin-400.css';
 import '@fontsource/hind/latin-600.css';
 import '@fontsource/hind/devanagari-600.css';
 import './styles.css';
-import { Header, Footer, DemoBar } from './ui/Chrome.jsx';
-import { stopAll } from './lib/voice.js';
+import Shell from './ui/Chrome.jsx';
 import Home from './pages/Home.jsx';
 import { Topics, TopicPage } from './pages/Turn.jsx';
 import Thread from './pages/Thread.jsx';
-const Opportunities = lazy(() => import('./pages/Opportunities.jsx'));
-const Colleges = lazy(() => import('./pages/Colleges.jsx'));
-const Brands = lazy(() => import('./pages/Brands.jsx'));
-const About = lazy(() => import('./pages/About.jsx'));
-const Privacy = lazy(() => import('./pages/Privacy.jsx'));
-const Team = lazy(() => import('./pages/Team.jsx'));
-const Poster = lazy(() => import('./pages/Poster.jsx'));
-const Missing = () => <main className="page"><h1>This page doesn’t exist</h1><p>The link may be old. <a href="/">Go to today’s topic</a>.</p></main>;
 
-function App() {
-  const { pathname } = useLocation();
-  useEffect(() => { stopAll(); window.scrollTo(0, 0); }, [pathname]);
-  if (pathname === '/poster') return <Suspense><Poster /></Suspense>;
-  return <>
-    <a className="skip" href="#main">Skip to content</a>
-    <DemoBar /><Header />
-    <div id="main" tabIndex={-1}>
-      <Suspense fallback={<main className="page" aria-busy="true" />}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/turn" element={<Topics />} />
-          <Route path="/turn/:topicId" element={<TopicPage />} />
-          <Route path="/t/:id" element={<Thread />} />
-          <Route path="/opportunities" element={<Opportunities />} />
-          <Route path="/colleges" element={<Colleges />} />
-          <Route path="/brands" element={<Brands />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/team" element={<Team />} />
-          <Route path="*" element={<Missing />} />
-        </Routes>
-      </Suspense>
-    </div>
-    <Footer />
-  </>;
+const page = (load) => () => load().then((m) => ({ Component: m.default }));
+const Missing = () => <main className="page"><h1>This page has gone quiet</h1><p className="lead">The link may be old or mistyped.</p><p className="start"><Link className="btn" to="/">Go to today’s topic</Link></p></main>;
+function Crash() {
+  console.error(useRouteError());
+  return <main className="page"><h1>This page didn’t load</h1><p className="lead">The site may have been updated while you were here. Refreshing usually fixes it.</p><p className="start"><button className="btn" onClick={() => location.reload()}>Refresh the page</button></p></main>;
 }
-createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>);
+const router = createBrowserRouter([
+  { path: '/poster', lazy: page(() => import('./pages/Poster.jsx')), HydrateFallback: () => null },
+  { element: <Shell />, errorElement: <Crash />, HydrateFallback: () => null, children: [
+    { index: true, element: <Home /> },
+    { path: 'turn', element: <Topics /> },
+    { path: 'turn/:topicId', element: <TopicPage /> },
+    { path: 't/:id', element: <Thread /> },
+    { path: 'opportunities', lazy: page(() => import('./pages/Opportunities.jsx')) },
+    { path: 'colleges', lazy: page(() => import('./pages/Colleges.jsx')) },
+    { path: 'brands', lazy: page(() => import('./pages/Brands.jsx')) },
+    { path: 'about', lazy: page(() => import('./pages/About.jsx')) },
+    { path: 'privacy', lazy: page(() => import('./pages/Privacy.jsx')) },
+    { path: 'team', lazy: page(() => import('./pages/Team.jsx')) },
+    { path: '*', element: <Missing /> },
+  ] },
+]);
+createRoot(document.getElementById('root')).render(<RouterProvider router={router} />);
