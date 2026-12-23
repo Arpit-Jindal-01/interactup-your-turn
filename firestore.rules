@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() {
+      return signedIn() && request.auth.token.email_verified == true
+        && exists(/databases/$(db)/documents/admins/$(request.auth.token.email));
+    }
+    function short(s, n) { return s is string && s.size() <= n; }
+    function goodTake(t) {
+      return t.keys().hasOnly(['id','side','name','secs','peaks','text','ok','uid','from'])
+        && t.uid == request.auth.uid && t.side in ['for','against']
+        && short(t.id, 40) && short(t.name, 30)
+        && short(t.get('text', ''), 400) && short(t.get('from', ''), 80)
+        && t.get('secs', 0) <= 31 && t.get('peaks', []).size() <= 48 && t.ok is bool;
+    }
+
+    // A chain of takes. Anyone holding the link can open one. Only approved chains are listed.
+    match /threads/{id} {
+      allow get: if true;
+      allow list: if resource.data.status == 'approved' || admin();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['topic','status','owner','takes','createdAt'])
+        && request.resource.data.status == 'unlisted'
+        && request.resource.data.createdAt == request.time
+        && short(request.resource.data.topic.en, 90) && short(request.resource.data.topic.hi, 120)
+        && request.resource.data.takes.size() in [1, 2]
+        && goodTake(request.resource.data.takes[request.resource.data.takes.size() - 1]);
+      // Add exactly one take of your own to the end of a private chain.
+      allow update: if signedIn() && resource.data.status == 'unlisted' && resource.data.takes.size() < 8
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['takes'])
+        && request.resource.data.takes.size() == resource.data.takes.size() + 1
+        && request.resource.data.takes[0:resource.data.takes.size()] == resource.data.takes
+        && goodTake(request.resource.data.takes[resource.data.takes.size()]);
+      // Whoever started the chain can send it for review. Only the team can approve it.
+      allow update: if signedIn() && resource.data.owner == request.auth.uid
+        && resource.data.status == 'unlisted' && request.resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if admin();
+    }
+    match /audio/{id} {
+      allow get: if true;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['data','uid','threadId'])
+        && request.resource.data.data[0:23] == 'data:audio/mpeg;base64,'
+        && request.resource.data.data.size() < 400000;
+      allow delete: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    match /votes/{id} {
+      allow read: if true;
+      allow create, update: if signedIn() && id == request.resource.data.threadId + '_' + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['threadId','side','uid'])
+        && request.resource.data.side in ['for','against'];
+    }
+    match /events/{id} { allow read: if true; allow write: if admin(); }
+    match /settings/{id} { allow read: if true; allow write: if admin(); }
+    match /enquiries/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['kind','org','name','contact','message','createdAt'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.kind in ['college','brand']
+        && short(request.resource.data.org, 120) && short(request.resource.data.name, 80)
+        && short(request.resource.data.contact, 120) && short(request.resource.data.message, 1000);
+      allow read, delete: if admin();
+    }
+    match /admins/{email} {
+      allow get: if signedIn() && request.auth.token.email == email;
+      allow write: if false; // add team members in the Firebase console
+    }
+  }
+}
