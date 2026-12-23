@@ -1,0 +1,25 @@
+/* Design tokens. Every colour, size, radius and duration on the site comes from here. */
+:root {
+  /* two sides, one ink, one signal */
+  --for: #00616b; --for-deep: #004a52; --for-soft: #dcefee; --for-tint: #7fd6cf;
+  --against: #d4145a; --against-deep: #a80f47; --against-soft: #fde3ec; --against-tint: #ff9cc0;
+  --ink: #1c1033; --ink-2: #38255e; --soft: #5d5470; --line: #d9d4e2; --paper: #fff; --go: #ffb800;
+  /* type: Anybody for display, Hind for reading (Latin and Devanagari) */
+  --display: 'Anybody Variable', 'Arial Narrow', sans-serif;
+  --body: Hind, 'Nirmala UI', system-ui, sans-serif;
+  --t-s: 1rem; --t-m: 1.125rem; --t-l: clamp(1.15rem, 1.5vw, 1.35rem);
+  --t-h3: clamp(1.3rem, 1.9vw, 1.6rem); --t-h2: clamp(1.8rem, 3.4vw, 3rem); --t-h1: clamp(2.9rem, 7.6vw, 6.8rem);
+  --t-hero: clamp(3.1rem, min(10.2vw, 14.5vh), 9.6rem);
+  /* space */
+  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem;
+  --gap-section: clamp(4rem, 9vw, 7.5rem); --pad: clamp(1.1rem, 4vw, 3.5rem);
+  /* shape: speech bubbles keep one square corner, on the speaker's side */
+  --r-s: 8px; --r-m: 16px; --r-l: 28px; --r-pill: 99px;
+  --bubble-left: var(--r-l) var(--r-l) var(--r-l) 0; --bubble-right: var(--r-l) var(--r-l) 0 var(--r-l);
+  --lift: 0 1.2rem 2.6rem rgb(28 16 51 / .2);
+  /* motion */
+  --quick: .18s; --move: .35s; --out: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --top: 4.6rem; --bar: 0px;
+}
+/* Breakpoints: 1000px swaps the header links for the thumb bar, 760px goes to one column. */
+@media (max-width: 1000px) { :root { --bar: calc(4.4rem + env(safe-area-inset-bottom)); } }
