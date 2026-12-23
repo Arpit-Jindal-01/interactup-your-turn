@@ -5,12 +5,13 @@ import { store } from '../lib/store.js';
 import { play, loudness } from '../lib/voice.js';
 import { tick as beep, zip, cheer, calm } from '../lib/sfx.js';
 import Mouth from './Mouth.jsx';
+import Field, { Check } from './Field.jsx';
 import { SIDE, Wave, PlayButton, clock } from './Take.jsx';
 
 const CUES = [[0, 'Say which side you’re on.'], [5, 'Give one reason, with an example.'], [22, 'Finish with your strongest line.']];
 const saved = { get: () => { try { return localStorage.getItem('name') || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem('name', v); } catch { /* fine */ } } };
 
-export default function Recorder({ side, onPost, invite, big }) {
+export default function Recorder({ side, onPost, invite, big, topic }) {
   const [params] = useSearchParams();
   const [step, setStep] = useState('idle'); // idle, asking, ready, live, working, review, type, posting
   const [secs, setSecs] = useState(0);
@@ -82,6 +83,7 @@ export default function Recorder({ side, onPost, invite, big }) {
   return <section ref={panel} className={`take recorder ${side} ${big ? 'big' : ''} ${step}`} aria-label={`Your take, ${SIDE[side].toLowerCase()}`}>
     <Mouth side={side} zipped={step === 'idle' || step === 'asking'} />
     <header><strong>{SIDE[side]}</strong><span>You</span></header>
+    {(step === 'ready' || step === 'live') && topic && <p className="prompt">{topic}</p>}
     {(step === 'idle' || step === 'asking') && <>
       <p className="invite">{invite || 'Nobody has answered yet. Your turn.'}</p>
       <div className="start"><button className="mic" onClick={start} disabled={step === 'asking'}>
@@ -96,10 +98,9 @@ export default function Recorder({ side, onPost, invite, big }) {
     {form && <form onSubmit={post}>
       {clip && <div className="player"><PlayButton playing={playing} label={playing ? 'Stop' : 'Listen to your take'} onClick={() => {
         if (playing) return ctl.current?.stop(); setPlaying(true); ctl.current = play(clip.data, side, { onEnd: () => setPlaying(false) }); }} /><Wave peaks={clip.peaks} at={playing ? 1 : 0} /><time>{clock(clip.secs)}</time></div>}
-      <label>Your first name<input ref={box} required maxLength={30} value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></label>
-      <label>{clip ? 'Your point in one line, for people who can’t listen (optional)' : 'Your take'}
-        <textarea required={!clip} rows={clip ? 2 : 4} maxLength={clip ? 140 : 400} value={text} onChange={(e) => setText(e.target.value)} /></label>
-      <label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>InteractUp may publish this on its website after checking it. Leave this empty to keep it to people with your link.</span></label>
+      <Field label="Your first name" inputRef={box} required maxLength={30} value={name} onChange={setName} autoComplete="given-name" />
+      <Field area label={clip ? 'Your point in one line (optional)' : 'Your take'} hint={clip ? 'For people who can’t listen. ' : ''} required={!clip} rows={clip ? 2 : 4} maxLength={clip ? 140 : 400} value={text} onChange={setText} />
+      <Check checked={ok} onChange={setOk}>InteractUp may publish this after checking it. Leave this empty to keep it to people with your link.</Check>
       <div className="start"><button className="btn light" disabled={step === 'posting'}>{step === 'posting' ? 'Creating your link…' : 'Create my link'}</button>
         <button type="button" className="textlink" onClick={() => (clip ? start() : setStep('idle'))}>{clip ? 'Record again' : 'Go back'}</button></div>
     </form>}

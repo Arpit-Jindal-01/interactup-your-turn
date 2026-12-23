@@ -13,7 +13,7 @@ function shape(o, grin = 0.5) {
 }
 let uid = 0;
 /** Lip-syncs with its side's voice. A zipped mouth is someone who hasn't spoken yet. */
-export default function Mouth({ side, zipped = false, grin = 0.5, still = false }) {
+export default function Mouth({ side, zipped = false, grin = 0.5, still = false, act = false }) {
   const [id] = useState(() => `m${++uid}`);
   const lips = useRef(null), gap = useRef(null), clip = useRef(null), tongue = useRef(null), teeth = useRef(null), btn = useRef(null);
   useEffect(() => {
@@ -27,19 +27,20 @@ export default function Mouth({ side, zipped = false, grin = 0.5, still = false 
     draw(0);
     btn.current.poke = async () => { await glide(0.85, 110); await glide(0, 260); };
     if (calm()) return () => { live = false; };
+    if (act) { const chat = async () => { while (live) { await glide(Math.random() > 0.25 ? 0.3 + Math.random() * 0.6 : 0.04, 110); await new Promise((ok) => setTimeout(ok, 30 + Math.random() * 90)); } }; chat(); return () => { live = false; cancelAnimationFrame(raf); }; }
     const off = onVoice((v) => { cancelAnimationFrame(raf); if (v.on && v.side === side && !zipped) talk(); else glide(0, 220); });
     // While nobody speaks, it shifts now and then, like someone about to say something.
     const idle = async () => { if (!voice.on && !zipped && !document.hidden) { await glide(0.16 + Math.random() * 0.22, 220); if (!voice.on && live) await glide(0, 320); } if (live) timer = setTimeout(idle, 3500 + Math.random() * 4500); };
     timer = setTimeout(idle, 1800 + Math.random() * 2500);
     return () => { live = false; off(); clearTimeout(timer); cancelAnimationFrame(raf); };
-  }, [side, zipped, grin]);
+  }, [side, zipped, grin, act]);
   const tap = () => {
     if (zipped) { mumble(); btn.current.animate([{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '-3deg' }, { rotate: '0deg' }], 380); }
     else if (!voice.on) { hey(); btn.current.poke?.(); }
   };
   const s = shape(0, grin);
   const Tag = still ? 'span' : 'button';
-  return <Tag {...(still ? {} : { type: 'button', onClick: tap, tabIndex: -1 })} className={`mouth ${side} ${zipped ? 'zipped' : ''}`} ref={btn} aria-hidden="true">
+  return <Tag {...(still ? {} : { type: 'button', onClick: tap, tabIndex: -1 })} data-tip={still ? undefined : zipped ? 'Zipped until you speak' : undefined} className={`mouth ${side} ${zipped ? 'zipped' : ''}`} ref={btn} aria-hidden="true">
     <svg viewBox="0 0 200 172">
       <defs><clipPath id={id}><path ref={clip} d={s.gap} /></clipPath></defs>
       <path ref={lips} className="lips" d={s.lips} />

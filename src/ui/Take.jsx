@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { play } from '../lib/voice.js';
 import { store, audioFor } from '../lib/store.js';
 import Mouth from './Mouth.jsx';
+import { ask, toast } from './Toast.jsx';
 
 export const SIDE = { for: 'For', against: 'Against' };
 export const clock = (s) => `0:${String(Math.max(0, Math.round(s))).padStart(2, '0')}`;
@@ -44,7 +45,7 @@ export default function Take({ take, mine, onRemove, big, speaking, children }) 
     {take.text && (voiced
       ? <>{read && <p className="words">{take.text}</p>}<button className="textlink" aria-expanded={read} onClick={() => setRead(!read)}>{read ? 'Hide the words' : 'Read it instead'}</button></>
       : <p className="typed">{take.text}</p>)}
-    {mine && voiced && state !== 'gone' && <button className="textlink" onClick={async () => { if (!confirm('Delete your recording? This can’t be undone.')) return; ctl.current?.stop(); await store.removeTake(take); setState('gone'); onRemove?.(); }}>Delete my recording</button>}
+    {mine && voiced && state !== 'gone' && <button className="textlink" onClick={async () => { if (!(await ask({ title: 'Delete your recording?', body: 'The audio is erased for everyone with the link. This can’t be undone.', action: 'Delete recording' }))) return; ctl.current?.stop(); try { await store.removeTake(take); setState('gone'); toast('Recording deleted'); onRemove?.(); } catch { toast('That recording wasn’t deleted. Check your connection and try again.', 'bad'); } }}>Delete my recording</button>}
     {children}
   </article>;
 }
