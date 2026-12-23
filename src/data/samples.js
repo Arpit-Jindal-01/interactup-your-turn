@@ -1,10 +1,11 @@
 import raw from './sample-takes.json';
 import { TOPICS } from './content.js';
 // Four ready-made arguments, scripted by us and spoken by AI voices, plus three typed openers.
-// They are always labelled. Approved recordings from real people come first on the site.
+// They are always labelled. Raise ?v= when an audio file changes, or returning visitors hear the old one.
+// Approved recordings from real people come first on the site.
 const take = (topic, side) => ({
   id: `sample-${topic}-${side}`, side, sample: true, ok: true,
-  src: `/takes/${topic}-${side}.mp3`, ...raw[`${topic}-${side}`],
+  src: `/takes/${topic}-${side}.mp3?v=2`, ...raw[`${topic}-${side}`],
 });
 const typed = (topic, side, text) => ({ id: `sample-${topic}-${side}`, side, name: 'Opening point', sample: true, ok: true, text });
 const DEBATES = { attendance: ['for', 'against'], ai: ['against', 'for'], social: ['against', 'for'], cooking: ['for', 'against'] };
