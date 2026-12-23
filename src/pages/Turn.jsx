@@ -13,7 +13,7 @@ export function Topics() {
   const list = today && !TOPICS.some((t) => t.id === today.id) ? [today, ...TOPICS] : TOPICS;
   return <main className="page"><h1>Pick a topic. Take a side.</h1>
     <ul className="topics">{list.map((t) => { const s = SAMPLES.find((x) => x.topic.id === t.id)?.takes[0].side;
-      return <li key={t.id}><Link to={t.id === today?.id ? '/' : `/turn/${t.id}`}><b>{t.en}</b><span lang="hi">{t.hi}</span>
+      return <li key={t.id} className={s ? (s === 'for' ? 'against' : 'for') : 'for'}><Link to={t.id === today?.id ? '/' : `/turn/${t.id}`}><b>{t.en}</b><span lang="hi">{t.hi}</span>
         <em>{t.id === today?.id ? 'Today’s topic' : s ? `You’ll argue ${s === 'for' ? 'against' : 'for'}` : 'Choose a side'}</em></Link></li>; })}</ul></main>;
 }
 export function TopicPage() {

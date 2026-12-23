@@ -11,8 +11,13 @@ export function closing(e) {
   const n = Math.round((Date.parse(e.closes) - Date.parse(ist())) / 864e5);
   return n < 0 ? 'Closed' : n === 0 ? 'Closes tonight' : n === 1 ? 'Closes tomorrow' : n < 15 ? `${n} days left` : `Until ${day(e.closes)}`;
 }
+/** A fuse that gets shorter over the last 30 days. */
+function Fuse({ e }) {
+  const n = Math.round((Date.parse(e.closes) - Date.parse(ist())) / 864e5) + 1;
+  return <span className={`fuse ${n < 4 ? 'hot' : ''}`} aria-hidden="true"><s style={{ width: `${Math.max(4, Math.min(100, (n / 30) * 100))}%` }} /></span>;
+}
 export function EventRow({ e }) {
-  return <article className="row"><p className="when">{closing(e)}</p><div><h3>{e.title}</h3><p>{e.desc}</p><p className="small">{[e.kind, e.who].filter(Boolean).join(', ')}</p></div>
+  return <article className="row"><p className="when">{closing(e)}{e.closes && <Fuse e={e} />}</p><div><h3>{e.title}</h3><p>{e.desc}</p><p className="small">{[e.kind, e.who].filter(Boolean).join(', ')}</p></div>
     <Out className="btn line" href={e.link} aria-label={`View and apply: ${e.title}`}>View and apply</Out></article>;
 }
 const GROUPS = [['Speak', 'Find your voice'], ['Work', 'Get experience'], ['Build', 'Start something'], ['Belong', 'Meet people']];

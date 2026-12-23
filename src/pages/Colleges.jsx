@@ -15,7 +15,9 @@ export default function Colleges() {
       <label>Topic<select value={id} onChange={(e) => setId(e.target.value)}>{TOPICS.map((t) => <option key={t.id} value={t.id}>{t.en}</option>)}</select></label>
       <a className="btn" href={`/poster?t=${id}&c=${encodeURIComponent(college.trim())}`}>Open the A4 poster</a>
       <p className="small">Takes recorded from your poster carry your college’s name.</p></div>
-      <div className="frame"><PosterSheet topic={topic} college={college.trim()} /></div></section>
+      <div className="frame" onPointerMove={(e) => { if (e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--rx', ((e.clientY - r.top) / r.height - 0.5) * -9 + 'deg'); e.currentTarget.style.setProperty('--ry', ((e.clientX - r.left) / r.width - 0.5) * 12 + 'deg'); }}
+        onPointerLeave={(e) => { e.currentTarget.style.setProperty('--rx', '0deg'); e.currentTarget.style.setProperty('--ry', '0deg'); }}>
+        <div className="pinned" key={id}><PosterSheet topic={topic} college={college.trim()} /></div></div></section>
     <h2>What a campus chapter adds</h2>
     <dl className="facts">{COLLEGE_BENEFITS.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
     <Enquiry kind="college" orgLabel="College" ask="Talk to us about a chapter" /></main>;
