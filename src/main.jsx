@@ -19,6 +19,8 @@ function Crash() {
   console.error(useRouteError());
   return <main className="page"><h1>This page didn’t load</h1><p className="lead">The site may have been updated while you were here. Refreshing usually fixes it.</p><p className="start"><button className="btn" onClick={() => location.reload()}>Refresh the page</button></p></main>;
 }
+// A fresh visit starts at the top. Refresh, back and forward keep their place.
+if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') { try { sessionStorage.removeItem('react-router-scroll-positions'); } catch { /* private mode */ } }
 const router = createBrowserRouter([
   { path: '/poster', lazy: page(() => import('./pages/Poster.jsx')), HydrateFallback: () => null },
   { element: <Shell />, errorElement: <Crash />, HydrateFallback: () => null, children: [
