@@ -3,8 +3,8 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut as out } from 'firebase/auth';
 import {
   getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, addDoc, writeBatch,
-  query, where, orderBy, limit, serverTimestamp, arrayUnion, getCountFromServer, deleteDoc,
-} from 'firebase/firestore';
+  query, where, orderBy, limit, serverTimestamp, arrayUnion, getCount, deleteDoc,
+} from 'firebase/firestore/lite'; // plain requests: no streaming connection to wait for
 
 const app = initializeApp(config);
 const auth = getAuth(app);
@@ -51,7 +51,7 @@ export async function vote(id, side) {
 }
 export async function votes(id) {
   await ready;
-  const n = async (side) => (await getCountFromServer(query(collection(db, 'votes'), where('threadId', '==', id), where('side', '==', side)))).data().count;
+  const n = async (side) => (await getCount(query(collection(db, 'votes'), where('threadId', '==', id), where('side', '==', side)))).data().count;
   const u = auth.currentUser?.uid;
   const [f, a, m] = await Promise.all([n('for'), n('against'), u ? getDoc(doc(db, 'votes', `${id}_${u}`)) : null]);
   return { for: f, against: a, mine: m?.data()?.side || null };
