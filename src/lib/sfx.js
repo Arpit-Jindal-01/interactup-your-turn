@@ -32,7 +32,7 @@ export function burst(x = innerWidth / 2, y = innerHeight / 2) {
   const cv = Object.assign(document.createElement('canvas'), { className: 'burst', width: innerWidth, height: innerHeight });
   cv.setAttribute('aria-hidden', 'true');
   document.body.append(cv);
-  const g = cv.getContext('2d'), colours = ['#00616b', '#d4145a', '#ffb800', '#7fd6cf', '#ff9cc0'];
+  const g = cv.getContext('2d'), colours = ['#2540ff', '#ff5a36', '#d3ff3b', '#c5b6ff', '#fff4e1'];
   const bits = Array.from({ length: 90 }, (_, i) => { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = 9 + Math.random() * 15;
     return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, h: 12 + Math.random() * 34, r: Math.random() * 6, s: (Math.random() - 0.5) * 0.35, c: colours[i % 5] }; });
   let n = 0;

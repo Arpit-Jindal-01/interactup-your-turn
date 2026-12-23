@@ -1,5 +1,6 @@
 import { SAMPLES, FULL_SAMPLE } from '../data/samples.js';
 import { EVENTS, TOPICS } from '../data/content.js';
+import { rememberTurn } from './turns.js';
 import config from './firebase-config.js';
 
 export const configured = !!config.projectId;
@@ -63,10 +64,12 @@ export async function postTake({ thread, topic, take, audio }) {
   const full = { ...take, id: newId(), uid };
   if (thread?.status === 'unlisted' && thread.takes.length < 8) {
     await store.addTake(thread, full, audio);
+    rememberTurn({ id: thread.id, topic: thread.topic, side: take.side });
     return thread.id;
   }
   const id = newId();
   const first = thread ? [thread.takes.at(-1)] : [];
   await store.createThread({ id, topic: thread?.topic || topic, status: 'unlisted', owner: uid, takes: [...first, full] }, audio, full);
+  rememberTurn({ id, topic: thread?.topic || topic, side: take.side });
   return id;
 }
