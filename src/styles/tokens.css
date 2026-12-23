@@ -1,9 +1,9 @@
 /* Design tokens. Every colour, size, radius and duration on the site comes from here. */
 :root {
-  /* two sides, one ink, one signal */
-  --for: #00616b; --for-deep: #004a52; --for-soft: #dcefee; --for-tint: #7fd6cf;
-  --against: #d4145a; --against-deep: #a80f47; --against-soft: #fde3ec; --against-tint: #ff9cc0;
-  --ink: #1c1033; --ink-2: #38255e; --soft: #5d5470; --line: #d9d4e2; --paper: #fff; --go: #ffb800;
+  /* cobalt argues for, coral argues against. Lime always means "speak" or "now". */
+  --for: #2540ff; --for-deep: #1a2fd0; --for-soft: #dfe2ff; --for-tint: #c5b6ff; --on-for: #fff4e1;
+  --against: #ff5a36; --against-deep: #b3260a; --against-soft: #ffd9c9; --against-tint: #ffe3d2; --on-against: #11123a;
+  --ink: #11123a; --ink-2: #2a2c66; --soft: #54557a; --line: #11123a33; --paper: #fff4e1; --go: #d3ff3b; --lavender: #c5b6ff; --tongue: #ff8f9f;
   /* type: Anybody for display, Hind for reading (Latin and Devanagari) */
   --display: 'Anybody Variable', 'Arial Narrow', sans-serif;
   --body: Hind, 'Nirmala UI', system-ui, sans-serif;
@@ -16,7 +16,7 @@
   /* shape: speech bubbles keep one square corner, on the speaker's side */
   --r-s: 8px; --r-m: 16px; --r-l: 28px; --r-pill: 99px;
   --bubble-left: var(--r-l) var(--r-l) var(--r-l) 0; --bubble-right: var(--r-l) var(--r-l) 0 var(--r-l);
-  --lift: 0 1.2rem 2.6rem rgb(28 16 51 / .2);
+  --lift: 0 1.2rem 2.6rem rgb(17 18 58 / .25);
   /* motion */
   --quick: .18s; --move: .35s; --out: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
   --top: 4.6rem; --bar: 0px;

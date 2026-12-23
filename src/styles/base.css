@@ -9,22 +9,43 @@ button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
-.take :focus-visible, .talk :focus-visible, .foot :focus-visible, .next :focus-visible { outline-color: #fff; }
+:is(.take.for, .talk.for, .foot, .tale, .hero, [data-field=cobalt] .phero, [data-field=ink] .phero, .topics-page) :focus-visible { outline-color: var(--go); }
+::selection { background: var(--go); color: var(--ink); }
 #main:focus { outline: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: fixed; left: -99rem; background: var(--ink); color: #fff; padding: var(--s3) var(--s4); z-index: 60; }
 .skip:focus { left: 0; }
 .small { font-size: var(--t-s); color: var(--soft); }
 .lead { font-size: var(--t-l); max-width: 60ch; text-wrap: pretty; }
-h2 { font: 780 var(--t-h2)/1.06 var(--display); font-stretch: 70%; text-wrap: balance; }
+h2 { font: 850 var(--t-h2)/1 var(--display); font-stretch: 62%; letter-spacing: -.01em; text-wrap: balance; }
+/* Section headings stand up like a waveform as they scroll in. They are readable throughout. */
+@supports (animation-timeline: view()) {
+  main :is(section, .page) > h2:not(.headline), main .split > h2, .foot-line { transform-origin: 0 100%; animation: stand linear both; animation-timeline: view(); animation-range: entry 0% entry 160%; }
+}
+@keyframes stand { from { transform: scaleY(.4); } }
 h3 { font-size: var(--t-h3); line-height: 1.2; font-weight: 600; text-wrap: balance; }
 .stack { display: grid; gap: var(--s5); align-content: start; grid-template-columns: minmax(0, 1fr); }
 .split { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s6); align-items: end; justify-content: space-between; }
 .start { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
 .page { padding: clamp(1.4rem, 4vw, 3.2rem) var(--pad) 0; display: grid; gap: var(--gap-section) 0; grid-template-columns: minmax(0, 1fr); min-height: 60vh; align-content: start; }
-.page > h1, .page > .hero-pair h1, .page .split h1 { font: 850 var(--t-h1)/.98 var(--display); font-stretch: 58%; letter-spacing: -.01em; max-width: 13em; text-wrap: balance; }
-.page > h1 + .lead, .page > h1 + .start { margin-top: calc(var(--gap-section) * -1 + 1.4rem); }
-.page > h1 + p:not(.lead, .start), .page > .lead + .start { margin-top: calc(var(--gap-section) * -1 + 1.4rem); }
+.page { padding-top: 0; }
+
+/* Every page opens in its own colour, and its tail points into the page. */
+.site { --field: var(--paper); --on-field: var(--ink); }
+[data-field=cobalt] { --field: var(--for); --on-field: var(--on-for); }
+[data-field=coral] { --field: var(--against); }
+[data-field=lime] { --field: var(--go); }
+[data-field=lavender] { --field: var(--lavender); }
+[data-field=ink] { --field: var(--ink); --on-field: var(--paper); }
+.phero { position: relative; overflow-x: clip; margin-inline: calc(var(--pad) * -1); padding: clamp(1.2rem, 4vw, 3.4rem) var(--pad) clamp(2.6rem, 6vw, 5rem); background: var(--field); color: var(--on-field); display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--s6) clamp(2rem, 5vw, 5rem); align-items: center; }
+.phero:not(:has(.art)) { grid-template-columns: minmax(0, 1fr); }
+.phero::after { content: ""; position: absolute; top: calc(100% - 1px); left: var(--pad); width: clamp(3rem, 6vw, 5.5rem); aspect-ratio: 1; background: var(--field); clip-path: polygon(0 0, 100% 0, 0 100%); }
+[data-field=cream] .phero::after { display: none; }
+.phero > div:first-child { display: grid; gap: var(--s5); }
+.phero h1 { font: 900 var(--t-h1)/.9 var(--display); font-stretch: 54%; letter-spacing: -.015em; text-wrap: balance; }
+.phero:not(:has(.art)) h1 { font-size: clamp(3.4rem, 11.5vw, 11rem); }
+.phero .btn:not(.go):hover { background: var(--go); border-color: var(--go); color: var(--ink); }
+.phero .art { --mw: 100%; min-width: 0; }
 
 /* Pages hand over to each other; the browser draws the change. */
 @keyframes in { from { opacity: 0; transform: translateY(14px); } }
