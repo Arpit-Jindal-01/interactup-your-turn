@@ -5,7 +5,7 @@ Someone makes a point in 30 seconds. You record the other side. You send the lin
 Built for Round 1 of the InteractUp Nexus National Hackathon.
 
 - **Live site:** https://interactup-your-turn.vercel.app
-- **Walkthrough video:** _add link_
+- **Walkthrough video:** linked in the Round 1 submission document
 
 ## What's in it
 
