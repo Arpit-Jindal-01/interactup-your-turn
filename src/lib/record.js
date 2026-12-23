@@ -3,10 +3,12 @@ export const MAX = 30;
 
 export const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 
-export async function startRecording(side) {
+/** beforeStart runs once the microphone is allowed, so the countdown is never recorded. */
+export async function startRecording(side, beforeStart) {
   stopAll();
   const c = audioContext();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  try { await beforeStart?.(); } catch (e) { stream.getTracks().forEach((t) => t.stop()); throw e; }
   const rec = new MediaRecorder(stream);
   const parts = [];
   rec.ondataavailable = (e) => e.data.size && parts.push(e.data);

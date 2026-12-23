@@ -55,19 +55,19 @@ export function play(url, side, { onEnd, onTime }) {
   const src = c.createMediaElementSource(el);
   src.connect(c.destination);
   let live = true;
-  const stop = () => {
+  const stop = (ended = false) => {
     if (!live) return;
     live = false; el.pause(); hush(src); src.disconnect();
     if (current === me) current = null;
-    onEnd?.();
+    onEnd?.(ended === true);
   };
   const me = { stop };
   current = me;
   el.ontimeupdate = () => live && onTime?.(el.currentTime / (el.duration || 30));
-  el.onended = stop;
-  el.onerror = stop;
+  el.onended = () => stop(true);
+  el.onerror = () => stop();
   speak(src, side);
-  el.play().catch(stop);
+  el.play().catch(() => stop());
   return me;
 }
 export const stopAll = () => current?.stop();

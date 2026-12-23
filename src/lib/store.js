@@ -44,6 +44,9 @@ store.today = async () => {
   return dailyTopic();
 };
 
+/** Where a take's audio lives, or null if the speaker removed it. */
+export const audioFor = async (t) => (t.src?.startsWith('/takes/') ? t.src : store.getAudio(t));
+
 export const newId = () => {
   const a = crypto.getRandomValues(new Uint8Array(12));
   return Array.from(a, (x) => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
