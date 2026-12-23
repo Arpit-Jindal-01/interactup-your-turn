@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { play } from '../lib/voice.js';
-import { store } from '../lib/store.js';
+import { store, audioFor } from '../lib/store.js';
+import Mouth from './Mouth.jsx';
 
 export const SIDE = { for: 'For', against: 'Against' };
 export const clock = (s) => `0:${String(Math.max(0, Math.round(s))).padStart(2, '0')}`;
@@ -13,7 +14,7 @@ export function PlayButton({ playing, busy, onClick, label }) {
     <svg viewBox="0 0 24 24" aria-hidden="true">{playing ? <path d="M6 5h4v14H6zM14 5h4v14h-4z" /> : <path d="M8 4.5v15l12-7.5z" />}</svg></button>;
 }
 
-export default function Take({ take, mine, onRemove, big, children }) {
+export default function Take({ take, mine, onRemove, big, speaking, children }) {
   const [at, setAt] = useState(0);
   const [state, setState] = useState('idle');
   const [read, setRead] = useState(false);
@@ -25,13 +26,14 @@ export default function Take({ take, mine, onRemove, big, children }) {
     if (state === 'playing') return ctl.current?.stop();
     setState('loading');
     try {
-      const url = take.src?.startsWith('/takes/') ? take.src : await store.getAudio(take);
+      const url = await audioFor(take);
       if (!url) return setState('gone');
       setState('playing');
       ctl.current = play(url, take.side, { onTime: setAt, onEnd: () => { setState('idle'); setAt(0); } });
     } catch { setState('error'); }
   }
-  return <article className={`take ${take.side} ${big ? 'big' : ''}`}>
+  return <article className={`take ${take.side} ${big ? 'big' : ''} ${speaking || state === 'playing' ? 'speaking' : ''}`}>
+    {big && <Mouth side={take.side} />}
     <header><strong>{SIDE[take.side]}</strong><span>{take.name}{take.sample && ', computer-read'}{take.from && `, ${take.from}`}</span></header>
     {voiced && state !== 'gone' && <div className="player">
       <PlayButton playing={state === 'playing'} busy={state === 'loading'} onClick={toggle} label={`${state === 'playing' ? 'Stop' : 'Play'} ${take.name}, ${SIDE[take.side].toLowerCase()}, ${take.secs} seconds`} />

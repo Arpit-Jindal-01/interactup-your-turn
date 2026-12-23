@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router';
 import { canRecord, startRecording, MAX } from '../lib/record.js';
 import { store } from '../lib/store.js';
 import { play, loudness } from '../lib/voice.js';
+import { tick as beep, zip, cheer, calm } from '../lib/sfx.js';
+import Mouth from './Mouth.jsx';
 import { SIDE, Wave, PlayButton, clock } from './Take.jsx';
 
 const CUES = [[0, 'Say which side you’re on.'], [5, 'Give one reason, with an example.'], [22, 'Finish with your strongest line.']];
@@ -10,8 +12,10 @@ const saved = { get: () => { try { return localStorage.getItem('name') || ''; } 
 
 export default function Recorder({ side, onPost, invite, big }) {
   const [params] = useSearchParams();
-  const [step, setStep] = useState('idle'); // idle, asking, live, working, review, type, posting
+  const [step, setStep] = useState('idle'); // idle, asking, ready, live, working, review, type, posting
   const [secs, setSecs] = useState(0);
+  const [count, setCount] = useState(3);
+  const [bars, setBars] = useState([]);
   const [clip, setClip] = useState(null);
   const [error, setError] = useState('');
   const [text, setText] = useState('');
@@ -23,16 +27,23 @@ export default function Recorder({ side, onPost, invite, big }) {
   useEffect(() => { if (['review', 'type'].includes(step)) box.current?.focus(); }, [step]);
   useEffect(() => {
     if (step !== 'live') return;
-    let raf; const f = () => { meter.current?.style.setProperty('--v', loudness().toFixed(2)); raf = requestAnimationFrame(f); }; f();
+    let raf, top = 0; const b = Array(48).fill(0), t0 = performance.now();
+    const f = () => { // the waveform grows as you speak
+      const v = loudness(); meter.current?.style.setProperty('--v', v.toFixed(2)); top = Math.max(top, v);
+      const i = Math.min(47, Math.floor((performance.now() - t0) / 1000 / MAX * 48)); if (v > b[i]) { b[i] = v; setBars(b.map((x) => Math.max(0.05, x / Math.max(top, 0.25)))); }
+      raf = requestAnimationFrame(f); }; f();
     return () => cancelAnimationFrame(raf);
   }, [step]);
+
+  const panel = useRef(null);
+  useEffect(() => { if (['ready', 'live', 'review', 'type'].includes(step)) panel.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }, [step]);
 
   async function start() {
     setError(''); setClip(null); ctl.current?.stop();
     if (!canRecord()) return setError('This browser can’t record. Open the page in Chrome or Safari, or type your take.');
     setStep('asking');
     store.uid().catch(() => {}); // sign in quietly while they speak, so sending is quick
-    try { const r = await startRecording(side); if (!alive.current) return r.cancel(); rec.current = r; } catch (e) {
+    try { const r = await startRecording(side, countIn); if (!alive.current) return r.cancel(); rec.current = r; } catch (e) {
       setStep('idle');
       return setError(e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it in your browser’s site settings, then try again. You can also type your take.'
         : e.name === 'NotFoundError' ? 'No microphone found. Connect one, or type your take.' : 'Recording didn’t start. Close other apps that use the microphone and try again.');
@@ -40,6 +51,12 @@ export default function Recorder({ side, onPost, invite, big }) {
     setStep('live'); setSecs(0);
     const t0 = performance.now();
     tick.current = setInterval(() => { const s = (performance.now() - t0) / 1000; setSecs(s); if (s >= MAX) finish(); }, 200);
+  }
+  async function countIn() {
+    if (!alive.current) throw new DOMException('left', 'AbortError');
+    setStep('ready'); setBars([]); zip();
+    for (let n = 3; n; n--) { setCount(n); if (n < 3) beep(); await new Promise((ok) => setTimeout(ok, n === 3 ? 850 : 650)); if (!alive.current) throw new DOMException('left', 'AbortError'); }
+    beep(true); await new Promise((ok) => setTimeout(ok, 320));
   }
   async function finish() {
     clearInterval(tick.current);
@@ -58,11 +75,12 @@ export default function Recorder({ side, onPost, invite, big }) {
     const back = step; setStep('posting'); setError(''); ctl.current?.stop(); saved.set(name.trim());
     let from = (params.get('from') || '').slice(0, 80);
     const take = { side, name: name.trim(), ok, ...(from && { from }), ...(text.trim() && { text: text.trim() }), ...(clip && { secs: clip.secs, peaks: clip.peaks }) };
-    try { await onPost(take, clip?.data); } catch (err) { console.error(err); setStep(back); setError('Your take wasn’t sent. Check your connection and try again. It’s still here.'); }
+    try { await onPost(take, clip?.data); cheer(); } catch (err) { console.error(err); setStep(back); setError('Your take wasn’t sent. Check your connection and try again. It’s still here.'); }
   }
   const cue = CUES.findLast(([s]) => secs >= s)[1];
   const form = step === 'review' || step === 'type' || step === 'posting';
-  return <section className={`take recorder ${side} ${big ? 'big' : ''}`} aria-label={`Your take, ${SIDE[side].toLowerCase()}`}>
+  return <section ref={panel} className={`take recorder ${side} ${big ? 'big' : ''} ${step}`} aria-label={`Your take, ${SIDE[side].toLowerCase()}`}>
+    <Mouth side={side} zipped={step === 'idle' || step === 'asking'} />
     <header><strong>{SIDE[side]}</strong><span>You</span></header>
     {(step === 'idle' || step === 'asking') && <>
       <p className="invite">{invite || 'Nobody has answered yet. Your turn.'}</p>
@@ -71,7 +89,8 @@ export default function Recorder({ side, onPost, invite, big }) {
         {step === 'asking' ? 'Allow the microphone' : 'Record 30 seconds'}</button>
         <button className="textlink" onClick={() => { setError(''); setClip(null); setStep('type'); store.uid().catch(() => {}); }}>Type it instead</button></div>
     </>}
-    {step === 'live' && <div className="live"><p className="count" role="timer">{clock(MAX - secs)}</p><p className="cue" aria-live="polite">{cue}</p>
+    {step === 'ready' && <div className="live" role="status"><p className="count pop" key={count}>{count}</p><p className="cue">Breathe in. You’ve got this.</p></div>}
+    {step === 'live' && <div className="live"><p className="count" role="timer">{clock(MAX - secs)}</p><p className="cue" key={cue} aria-live="polite">{cue}</p>{!calm() && <Wave peaks={bars.length ? bars : Array(48).fill(0.05)} at={secs / MAX} />}
       <div className="start"><button className="mic rec" ref={meter} onClick={finish}><em aria-hidden="true" />Stop</button></div></div>}
     {step === 'working' && <p className="invite" role="status">Saving your recording…</p>}
     {form && <form onSubmit={post}>

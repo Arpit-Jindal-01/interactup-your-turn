@@ -5,6 +5,7 @@ import { SAMPLES } from '../data/samples.js';
 import Headline from './Headline.jsx';
 import Take from './Take.jsx';
 import Recorder from './Recorder.jsx';
+import Mouth from './Mouth.jsx';
 
 /** One topic, two sides: someone has spoken on one, the other is waiting for you. */
 export default function Stage({ topic, intro, children }) {
@@ -18,9 +19,9 @@ export default function Stage({ topic, intro, children }) {
   }, [topic.en]);
   const opener = thread?.takes.at(-1);
   const mine = opener ? other(opener.side) : side;
-  const post = async (take, audio) => go(`/t/${await postTake({ thread, topic, take, audio })}`);
+  const post = async (take, audio) => go(`/t/${await postTake({ thread, topic, take, audio })}`, { state: { fresh: true } });
   const rec = (s, invite) => <Recorder key={'r' + s} side={s} big invite={invite} onPost={post} />;
-  const pick = (s) => <section key={'p' + s} className={`take big recorder ${s}`}><header><strong>{s === 'for' ? 'For' : 'Against'}</strong></header><p className="invite">Nobody has spoken yet. Go first.</p><div className="start"><button className="btn light" onClick={() => setSide(s)}>Speak {s}</button></div></section>;
+  const pick = (s) => <section key={'p' + s} className={`take big recorder ${s}`}><Mouth side={s} zipped /><header><strong>{s === 'for' ? 'For' : 'Against'}</strong></header><p className="invite">Nobody has spoken yet. Go first.</p><div className="start"><button className="btn light" onClick={() => setSide(s)}>Speak {s}</button></div></section>;
   const cell = (s) => opener?.side === s ? <Take key={opener.id} take={opener} big /> : mine === s ? rec(s, opener ? `${opener.sample ? 'This side' : opener.name + ' made a point. This side'} is still quiet. Your turn.` : null) : pick(s);
   return <section className="stage">
     <div className="stage-head"><Headline text={topic.en} hi={topic.hi} intro={intro} />{children}</div>
