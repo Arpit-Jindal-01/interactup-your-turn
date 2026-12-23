@@ -86,7 +86,7 @@ export default function Recorder({ side, onPost, invite, big, topic }) {
     {(step === 'ready' || step === 'live') && topic && <p className="prompt">{topic}</p>}
     {(step === 'idle' || step === 'asking') && <>
       <p className="invite">{invite || 'Nobody has answered yet. Your turn.'}</p>
-      <div className="start"><button className="mic" onClick={start} disabled={step === 'asking'}>
+      <div className="start"><button className="mic" data-magnet="" onClick={start} disabled={step === 'asking'}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" /><path d="M5 11.5a7 7 0 0 0 14 0M12 18.500v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         {step === 'asking' ? 'Allow the microphone' : 'Record 30 seconds'}</button>
         <button className="textlink" onClick={() => { setError(''); setClip(null); setStep('type'); store.uid().catch(() => {}); }}>Type it instead</button></div>

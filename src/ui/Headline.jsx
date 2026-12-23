@@ -47,11 +47,10 @@ export function Letters({ text }) {
   const words = useMemo(() => text.split(' '), [text]);
   return <><span className="sr">{text}</span><span aria-hidden="true">{words.map((w, i) => <span key={i}><b>{[...w].map((c, j) => <i key={j}>{c}</i>)}</b>{' '}</span>)}</span></>;
 }
-export default function Headline({ text, hi, intro = false, preview = false }) {
+export default function Headline({ text, hi, intro = false, as: Tag = 'h1' }) {
   const ref = useRef(null);
   useLiveLetters(ref, text, intro);
-  const Tag = preview ? 'p' : 'h1';
-  return <div className="topic"><Tag ref={ref} className="headline"><Letters text={text} /></Tag>{hi && <p className="hindi" lang="hi">{hi}</p>}</div>;
+  return <div className="topic"><Tag ref={ref} className="headline" data-cursor="Play the letters"><Letters text={text} /></Tag>{hi && <p className="hindi" lang="hi">{hi}</p>}</div>;
 }
 export function LiveLine({ text, className }) {
   const ref = useRef(null);

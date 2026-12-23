@@ -4,17 +4,18 @@ import { audioFor } from '../lib/store.js';
 import Mouth from './Mouth.jsx';
 import { SIDE } from './Take.jsx';
 
-/** Plays a whole conversation in order: two mouths, taking turns. */
-export default function Duet({ takes, title, onTake, plain }) {
+/** Plays takes in order, one mouth at a time. start([0]) plays just the first. */
+export function useDuet(takes, onTake) {
   const [now, setNow] = useState(-1);
   const [at, setAt] = useState(0);
-  const run = useRef(0);
-  const mark = (i) => { setNow(i); setAt(0); onTake?.(i < 0 ? null : takes[i].id); };
-  useEffect(() => () => { if (run.current > 0) { run.current = -1; stopAll(); } }, []);
-  async function start() {
-    if (now >= 0) { run.current++; stopAll(); return mark(-1); }
+  const run = useRef(0), on = useRef(false);
+  const mark = (i) => { on.current = i >= 0; setNow(i); setAt(0); onTake?.(i < 0 ? null : takes[i].id); };
+  useEffect(() => () => { run.current = -1; if (on.current) stopAll(); }, []);
+  const stop = () => { run.current++; stopAll(); mark(-1); };
+  async function start(order = takes.map((_, i) => i)) {
+    stopAll();
     const me = ++run.current;
-    for (let i = 0; i < takes.length; i++) {
+    for (const i of order) {
       const t = takes[i];
       if (run.current !== me) return;
       mark(i);
@@ -23,21 +24,26 @@ export default function Duet({ takes, title, onTake, plain }) {
         if (run.current !== me) return;
         if (url && !(await new Promise((done) => play(url, t.side, { onEnd: done, onTime: setAt })))) { if (run.current === me) mark(-1); return; }
       } else { // a typed take: leave time to read it
-        const ms = Math.min(9000, 1500 + (t.text?.length || 0) * 45);
-        await new Promise((ok) => setTimeout(ok, ms));
+        const ms = Math.min(9000, 1500 + (t.text?.length || 0) * 45), t0 = performance.now();
+        while (performance.now() - t0 < ms && run.current === me) { setAt((performance.now() - t0) / ms); await new Promise((ok) => setTimeout(ok, 120)); }
       }
       await new Promise((ok) => setTimeout(ok, 350));
     }
     if (run.current === me) mark(-1);
   }
-  const t = takes[now];
-  const words = t?.text?.split(/(?<=[.?!])\s+/) || [];
-  const line = words[Math.min(words.length - 1, Math.floor(at * words.length))];
-  return <div className={`duet ${plain ? 'plain' : ''} ${t ? 'on ' + t.side : ''}`}>
-    <Mouth side="for" />
-    <div className="duet-mid">{title && <h3>{title}</h3>}
-      <button className="btn" onClick={start}>{t ? 'Stop' : 'Play the conversation'}</button>
-      {(!plain || t) && <p className="caption" key={now + (line || '')}>{t ? line || `${SIDE[t.side]}, ${t.name}` : 'Two sides, 30 seconds each.'}</p>}</div>
-    <Mouth side="against" />
-  </div>;
+  return { now, at, take: takes[now], start, stop, toggle: () => (now >= 0 ? stop() : start()) };
+}
+
+/** A whole conversation. The words light up as they are spoken. */
+export default function Duet({ takes, title, onTake, plain }) {
+  const d = useDuet(takes, onTake), t = d.take;
+  const words = t?.text?.split(' ') || [];
+  const button = <button className={`btn ${plain ? '' : 'big'}`} onClick={d.toggle}>{t ? 'Stop' : 'Play the conversation'}</button>;
+  if (plain) return <div className={`duet plain ${t ? 'on ' + t.side : ''}`}><Mouth side="for" />{button}<Mouth side="against" /></div>;
+  return <div className={`duet ${t ? 'on ' + t.side : ''}`}>
+    <Mouth side="for" /><Mouth side="against" />
+    <div className="script">{t
+      ? <p key={d.now} className={words.length > 34 ? 'long' : ''}>{words.length ? words.map((w, i) => <span key={i} className={i < d.at * words.length * 1.04 ? 'said' : ''}>{w} </span>) : `${SIDE[t.side]}, ${t.name}`}</p>
+      : <h3>{title}</h3>}</div>
+    {button}</div>;
 }

@@ -9,7 +9,7 @@ import Recorder from './Recorder.jsx';
 import Mouth from './Mouth.jsx';
 
 /** One topic, two sides: someone has spoken on one, the other is waiting for you. */
-export default function Stage({ topic, intro, children }) {
+export default function Stage({ topic, intro, as, children }) {
   const go = useNavigate();
   const { state } = useLocation();
   useEffect(() => { if (state?.speak) { const t = setTimeout(showMic, 450); return () => clearTimeout(t); } }, [state]);
@@ -27,7 +27,7 @@ export default function Stage({ topic, intro, children }) {
   const pick = (s) => <section key={'p' + s} className={`take big recorder ${s}`}><Mouth side={s} zipped /><header><strong>{s === 'for' ? 'For' : 'Against'}</strong></header><p className="invite">Nobody has spoken yet. Go first.</p><div className="start"><button className="btn light" onClick={() => setSide(s)}>Speak {s}</button></div></section>;
   const cell = (s) => opener?.side === s ? <Take key={opener.id} take={opener} big /> : mine === s ? rec(s, opener ? `${opener.sample ? 'This side' : opener.name + ' made a point. This side'} is still quiet. Your turn.` : null) : pick(s);
   return <section className="stage">
-    <div className="stage-head"><Headline text={topic.en} hi={topic.hi} intro={intro} />{children}</div>
+    <div className="stage-head"><Headline as={as} text={topic.en} hi={topic.hi} intro={intro} />{children}</div>
     <div className={`halves ${opener?.side === 'against' ? 'flip' : ''}`}>{cell('for')}{cell('against')}</div>
   </section>;
 }

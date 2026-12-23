@@ -4,6 +4,8 @@ import { LINKS } from '../data/content.js';
 import { demo, setDemo } from '../lib/store.js';
 import { soundOn, setSound, note, hey, calm } from '../lib/sfx.js';
 import { stopAll } from '../lib/voice.js';
+import { startFeel } from '../lib/feel.js';
+import Mouth from './Mouth.jsx';
 import { LiveLine } from './Headline.jsx';
 import { Feedback } from './Toast.jsx';
 
@@ -26,7 +28,7 @@ function DemoBar() {
 }
 function Sound() {
   const [on, set] = useState(soundOn);
-  return <button className="sound" aria-pressed={on} aria-label="Sound effects" data-tip={on ? 'Sounds on' : 'Sounds off'} onClick={() => { setSound(!on); set(!on); if (!on) note(7); }}>
+  return <button className="sound" aria-pressed={on} aria-label="Sound effects" data-cursor={on ? 'Sounds on' : 'Sounds off'} onClick={() => { setSound(!on); set(!on); if (!on) note(7); }}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5h4l5 4.5V5L7 9.5z" fill="currentColor" />{on ? <path d="M15.5 8.500a5 5 0 0 1 0 7M18 5.500a9 9 0 0 1 0 13" /> : <path d="m16 9.500 5 5m0-5-5 5" />}</svg></button>;
 }
 const NAV = [['/turn', 'Topics'], ['/opportunities', 'Opportunities'], ['/colleges', 'Colleges'], ['/brands', 'Brands'], ['/about', 'About']];
@@ -34,11 +36,11 @@ const Tab = ({ to, label, name, icon }) => <NavLink to={to}>{({ isActive }) => <
 
 function Header() {
   const ref = useRef(null);
-  useEffect(() => { const f = () => { ref.current.dataset.stuck = scrollY > 12; }; f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
+  useEffect(() => { const f = () => { if (ref.current) ref.current.dataset.stuck = scrollY > (document.querySelector('.hero, .phero')?.offsetHeight || 80) - 80; }; f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
   return <header className="top" ref={ref}>
     <Link className="mark" to="/"><span className="logo" aria-hidden="true"><s /><s /><s /><s /></span>InteractUp</Link>
     <nav aria-label="Main">{NAV.map(([to, t]) => <Tab key={to} to={to} label={t} name="nav-line" />)}</nav>
-    <Sound /><Out className="btn" href={LINKS.whatsapp}><span>Join<span className="wide"> on WhatsApp</span></span></Out>
+    <Sound /><Out className="btn" data-magnet="" href={LINKS.whatsapp}><span>Join<span className="wide"> on WhatsApp</span></span></Out>
   </header>;
 }
 /** Phones get a bar at thumb height, with the microphone in the middle. */
@@ -61,21 +63,27 @@ function TabBar() {
 }
 function Footer() {
   return <footer className="foot">
+    <div className="foot-mouth"><Mouth side="against" rest={0.55} /></div>
     <LiveLine className="foot-line" text="You don’t have to be great to start." />
     <div className="foot-cols"><nav aria-label="Footer"><Out href={LINKS.whatsapp}>WhatsApp community</Out><Out href={LINKS.linkedin}>LinkedIn</Out><Out href={LINKS.instagram}>Instagram</Out>
       <Out href={LINKS.partner}>Partnerships</Out><Link to="/privacy">Your recordings and privacy</Link><Link to="/team">Team dashboard</Link></nav>
     <p>A concept built for the InteractUp Nexus National Hackathon. Community figures come from interactup.in.</p></div></footer>;
 }
+// Every page has its own colour. The header wears it until you scroll past.
+const FIELD = { '': 'cobalt', turn: 'ink', opportunities: 'lime', colleges: 'lavender', brands: 'coral', about: 'cobalt', privacy: 'lavender', team: 'cream', t: 'cream' };
 export default function Shell() {
   const { pathname } = useLocation();
   const { state } = useNavigation();
+  const [, page, sub] = pathname.split('/');
+  const field = page === 'turn' && sub ? 'cream' : FIELD[page] || 'coral';
+  useEffect(startFeel, []);
   const main = useRef(null), first = useRef(true);
   useEffect(() => { stopAll(); if (first.current) { first.current = false; return; } main.current?.focus({ preventScroll: true }); }, [pathname]);
-  return <>
+  return <div className="site" data-field={field}>
     <a className="skip" href="#main">Skip to content</a>
     <div className={`progress ${state !== 'idle' ? 'on' : ''}`} aria-hidden="true" />
     <DemoBar /><Header />
     <div id="main" ref={main} tabIndex={-1}><ViewTransition key={pathname} enter="page-in" exit="page-out" default="none"><div><Outlet /></div></ViewTransition></div>
     <Footer /><TabBar /><Feedback /><ScrollRestoration />
-  </>;
+  </div>;
 }
