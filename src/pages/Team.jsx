@@ -1,73 +1,93 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState, ViewTransition } from 'react';
 import { store, demo, setDemo, configured, isOpen, newId, ist } from '../lib/store.js';
-import { closing } from './Opportunities.jsx';
+import { closing, byDate, EventRow } from '../ui/Events.jsx';
 import Take from '../ui/Take.jsx';
+import Field from '../ui/Field.jsx';
+import Mouth from '../ui/Mouth.jsx';
+import Headline from '../ui/Headline.jsx';
 import { useTitle } from '../ui/Chrome.jsx';
+import { ask, toast } from '../ui/Toast.jsx';
+import { Empty, Loading, Problem } from '../ui/States.jsx';
 
-const TABS = { events: 'Events', review: 'Recordings', enquiries: 'Enquiries', topic: 'Today’s topic' };
+const FAIL = 'Check your connection and try again.';
+function useList(load) {
+  const [data, set] = useState(null);
+  const again = useCallback(() => load().then(set, () => set('error')), [load]);
+  useEffect(() => { again(); }, [again]);
+  return { data, again, count: Array.isArray(data) ? data.length : null };
+}
+const List = ({ of, empty, children }) => of.data === null ? <Loading /> : of.data === 'error' ? <Problem title="This list didn’t load" retry={of.again}>{FAIL}</Problem> : !of.data.length ? empty : children(of.data);
+
 export default function Team() {
   useTitle('Team dashboard');
   const [who, setWho] = useState(null);
-  const [tab, setTab] = useState('events');
   const [err, setErr] = useState('');
   useEffect(() => { let off; if (demo || configured) store.onAdmin(setWho).then((f) => { off = f; }).catch(() => setErr('The dashboard didn’t load. Refresh to try again.')); return () => off?.(); }, []);
-  if (!demo && !who?.admin) return <main className="page"><h1>Team dashboard</h1>
+  if (demo || who?.admin) return <Desk who={who} />;
+  return <main className="page"><div className="hero-pair"><div className="stack"><h1>Run the whole site from here</h1>
     <p className="lead">Post events, check recordings, read enquiries and set the day’s topic. No code needed.</p>
     <p className="start"><button className="btn" onClick={() => setDemo(true)}>Try the demo dashboard</button>
       {configured && !who?.email && <button className="btn line" onClick={() => store.signIn().catch(() => setErr('Sign-in didn’t finish. Try again.'))}>Team sign-in with Google</button>}</p>
-    {who?.email && <p role="alert">{who.email} isn’t on the team list. Ask an admin to add it, or <button className="textlink" onClick={() => store.signOut()}>use another account</button>.</p>}
-    {err && <p role="alert">{err}</p>}
-    <p className="small">The demo works like the real one, but saves only in your browser.</p></main>;
-  const Panel = { events: Events, review: Review, enquiries: Enquiries, topic: Topic }[tab];
-  return <main className="page"><div className="split"><h1>Team dashboard</h1>{!demo && <button className="textlink" onClick={() => store.signOut()}>Sign out {who.email}</button>}</div>
-    <nav className="tabs" aria-label="Dashboard">{Object.entries(TABS).map(([k, v]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{v}</button>)}</nav>
-    <Panel /></main>;
+    <p className="small">The demo works like the real one, but saves only in your browser.</p>
+    {who?.email && <p role="alert">{who.email} isn’t on the team list. Ask an admin to add it, or <button className="inline" onClick={() => store.signOut()}>use another account</button>.</p>}
+    {err && <p role="alert">{err}</p>}</div><div className="pair"><Mouth side="for" /><Mouth side="against" /></div></div></main>;
 }
-const useList = (f) => { const [d, set] = useState(null); const load = () => f().then(set, () => set('error')); useEffect(() => { load(); }, []); return [d, load]; };
-const State = ({ d, empty }) => d === null ? <p role="status">Loading…</p> : d === 'error' ? <p role="alert">This list didn’t load. Refresh to try again.</p> : !d.length ? <p>{empty}</p> : null;
 
-function Events() {
-  const blank = { title: '', desc: '', kind: '', who: '', closes: '', link: '' };
-  const [list, load] = useList(store.listEvents);
-  const [f, setF] = useState(blank);
-  const [msg, setMsg] = useState('');
-  const field = (k, label, p = {}) => <label>{label}<input value={f[k] || ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...p} /></label>;
+function Desk({ who }) {
+  const [tab, setTab] = useState('events');
+  const events = useList(store.listEvents), pending = useList(store.listPending), mail = useList(store.listEnquiries);
+  const [topic, setTopic] = useState(null);
+  useEffect(() => { store.today().then(setTopic); }, []);
+  const live = Array.isArray(events.data) ? events.data.filter((e) => isOpen(e)).length : null;
+  const TABS = [['events', live, live === 1 ? 'open event' : 'open events'], ['review', pending.count, pending.count === 1 ? 'recording to check' : 'recordings to check'], ['enquiries', mail.count, mail.count === 1 ? 'enquiry' : 'enquiries'], ['topic', null, 'Today’s topic']];
+  return <main className="page desk"><div className="split"><h1>Team dashboard</h1>{!demo && <button className="textlink" onClick={() => store.signOut()}>Sign out {who.email}</button>}</div>
+    <nav className="tiles" aria-label="Dashboard">{TABS.map(([k, n, label]) => <button key={k} aria-current={tab === k ? 'page' : undefined} className={k === 'review' && n ? 'due' : ''} onClick={() => startTransition(() => setTab(k))}>
+      <b>{k === 'topic' ? <span className="mini-topic">{topic?.en || '…'}</span> : n ?? '…'}</b><span>{label}</span>{tab === k && <ViewTransition name="tile-line" share="nav-line" default="none"><i aria-hidden="true" /></ViewTransition>}</button>)}</nav>
+    <ViewTransition key={tab} enter="page-in" exit="page-out" default="none"><div>
+      {tab === 'events' ? <Events list={events} /> : tab === 'review' ? <Review list={pending} /> : tab === 'enquiries' ? <Enquiries list={mail} /> : <Topic now={topic} onSet={setTopic} />}</div></ViewTransition></main>;
+}
+const BLANK = { title: '', desc: '', kind: '', who: '', closes: '', link: '' };
+function Events({ list }) {
+  const [f, setF] = useState(BLANK);
+  const [busy, setBusy] = useState(false);
+  const bind = (k) => ({ value: f[k] || '', onChange: (v) => setF((x) => ({ ...x, [k]: v })) });
   async function save(e) {
-    e.preventDefault();
-    try { await store.saveEvent({ ...f, id: f.id || newId(), closes: f.closes || null }); setMsg(`Published “${f.title}”. It’s on the website now.`); setF(blank); load(); } catch { setMsg('That event wasn’t published. Check your connection and try again.'); }
+    e.preventDefault(); setBusy(true);
+    try { await store.saveEvent({ ...f, id: f.id || newId(), closes: f.closes || null }); toast(f.id ? 'Changes saved' : `“${f.title}” is on the website`); setF(BLANK); list.again(); } catch { toast(`That event wasn’t published. ${FAIL}`, 'bad'); }
+    setBusy(false);
   }
-  return <div className="desk"><form onSubmit={save} className="enquiry"><h2>{f.id ? 'Edit event' : 'New event'}</h2>
-    {field('title', 'Name', { required: true, maxLength: 120 })}
-    <label>What happens<textarea required rows={3} maxLength={300} value={f.desc} onChange={(e) => setF({ ...f, desc: e.target.value })} /></label>
-    <div className="two">{field('kind', 'Type', { placeholder: 'Debate', maxLength: 30 })}{field('who', 'Who can enter', { placeholder: 'Teams of 2', maxLength: 60 })}</div>
-    <div className="two">{field('closes', 'Last day to apply', { type: 'date' })}{field('link', 'Application link', { type: 'url', required: true, placeholder: 'https://', pattern: 'https://.*' })}</div>
-    <p className="start"><button className="btn">{f.id ? 'Save changes' : 'Publish event'}</button>{f.id && <button type="button" className="textlink" onClick={() => setF(blank)}>Cancel</button>}</p>
-    <p role="status">{msg}</p></form>
-    <div><h2>On the website</h2><p className="small">Events leave the website by themselves after their last day.</p><State d={list} empty="No events yet. Publish the first one." />
-      <ul className="admin">{Array.isArray(list) && list.map((e) => <li key={e.id}><div><b>{e.title}</b><span className={isOpen(e) ? '' : 'off'}>{isOpen(e) ? closing(e) : 'Closed, hidden from visitors'}</span></div>
-        <span className="start"><button className="textlink" onClick={() => { setF({ ...e, closes: e.closes || '' }); setMsg(''); }}>Edit</button><button className="textlink" onClick={async () => { if (confirm(`Remove “${e.title}” from the website?`)) { try { await store.deleteEvent(e.id); load(); } catch { setMsg('That event wasn’t removed. Try again.'); } } }}>Remove</button></span></li>)}</ul></div></div>;
+  async function remove(e) {
+    if (!(await ask({ title: `Remove “${e.title}”?`, body: 'Visitors will stop seeing it straight away.', action: 'Remove event' }))) return;
+    try { await store.deleteEvent(e.id); toast('Event removed'); list.again(); } catch { toast(`That event wasn’t removed. ${FAIL}`, 'bad'); }
+  }
+  return <div className="work"><form onSubmit={save} id="event-form"><h2>{f.id ? 'Edit event' : 'New event'}</h2>
+    <Field label="Name" required maxLength={120} {...bind('title')} />
+    <Field area label="What happens" required rows={3} maxLength={300} {...bind('desc')} />
+    <div className="two"><Field label="Type" placeholder="Debate" maxLength={30} {...bind('kind')} /><Field label="Who can enter" placeholder="Teams of 2" maxLength={60} {...bind('who')} /></div>
+    <div className="two"><Field label="Last day to apply" type="date" hint="It hides itself after this. " {...bind('closes')} /><Field label="Application link" type="url" required placeholder="https://" pattern="https://.*" {...bind('link')} /></div>
+    <p className="start"><button className="btn" disabled={busy}>{busy ? 'Saving…' : f.id ? 'Save changes' : 'Publish event'}</button>{f.id && <button type="button" className="textlink" onClick={() => setF(BLANK)}>Cancel</button>}</p></form>
+    <div className="stack"><section className="preview-box"><h3>How visitors will see it</h3><EventRow e={f} preview /></section>
+      <h2>On the website</h2><List of={list} empty={<Empty title="No events yet">Publish the first one with the form.</Empty>}>{(all) => <ul className="admin">{[...all].sort(byDate).map((e) => <li key={e.id} className={isOpen(e) ? '' : 'off'}><div><b>{e.title}</b><span>{isOpen(e) ? closing(e) : 'Closed, hidden from visitors'}</span></div>
+        <span className="start"><button className="textlink" onClick={() => { setF({ ...BLANK, ...e, closes: e.closes || '' }); document.getElementById('event-form').scrollIntoView({ block: 'start' }); }}>Edit</button><button className="textlink" onClick={() => remove(e)}>Remove</button></span></li>)}</ul>}</List></div></div>;
 }
-function Review() {
-  const [list, load] = useList(store.listPending);
-  const [err, setErr] = useState('');
-  const act = async (id, s) => { try { await store.review(id, s); setErr(''); load(); } catch { setErr('That didn’t save. Try again.'); } };
-  return <><h2>Waiting for you to listen</h2><State d={list} empty="No recordings are waiting. New ones appear here when speakers send them in." />{err && <p role="alert">{err}</p>}
-    {Array.isArray(list) && list.map((t) => <section key={t.id} className="pending"><h3>{t.topic.en}</h3><div className="chain">{t.takes.map((x) => <Take key={x.id} take={x} />)}</div>
-      <p className="start"><button className="btn" disabled={!t.takes.every((x) => x.ok)} onClick={() => act(t.id, 'approved')}>Publish</button><button className="btn line" onClick={() => act(t.id, 'rejected')}>Don’t publish</button>
-        <span className="small">{t.takes.every((x) => x.ok) ? 'Every speaker agreed to publishing.' : 'A speaker hasn’t agreed to publishing.'}</span></p></section>)}</>;
+function Review({ list }) {
+  const act = async (t, s) => { try { await store.review(t.id, s); toast(s === 'approved' ? 'Published on the website' : 'Kept private'); list.again(); } catch { toast(`That didn’t save. ${FAIL}`, 'bad'); } };
+  return <div className="stack"><h2>Listen before you publish</h2><List of={list} empty={<Empty title="All caught up">New recordings appear here when speakers send them in.</Empty>}>{(all) => all.map((t) => { const ok = t.takes.every((x) => x.ok);
+    return <section key={t.id} className="case"><div className="split"><h3>{t.topic.en}</h3><p className={`status ${ok ? 'approved' : 'rejected'}`}>{ok ? 'Every speaker agreed' : 'A speaker hasn’t agreed'}</p></div><div className="chain">{t.takes.map((x) => <Take key={x.id} take={x} />)}</div>
+      <p className="start"><button className="btn" disabled={!ok} onClick={() => act(t, 'approved')}>Publish</button><button className="btn line" onClick={() => act(t, 'rejected')}>Don’t publish</button></p></section>; })}</List></div>;
 }
-function Enquiries() {
-  const [list] = useList(store.listEnquiries);
-  return <><h2>Colleges and brands</h2><State d={list} empty="No enquiries yet. Messages from the college and brand pages arrive here." />
-    <ul className="admin tall">{Array.isArray(list) && list.map((e) => <li key={e.id}><div><b>{e.org}</b><span>{e.kind === 'college' ? 'College' : 'Brand'}, {new Date(e.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span><p>{e.message}</p><p><b>{e.name}</b>, {e.contact}</p></div></li>)}</ul></>;
+function Enquiries({ list }) {
+  const [kind, setKind] = useState('all');
+  return <div className="stack"><h2>Colleges and brands</h2><List of={list} empty={<Empty title="No enquiries yet">Messages from the college and brand pages arrive here.</Empty>}>{(all) => { const some = all.filter((e) => kind === 'all' || e.kind === kind);
+    return <><div className="chips" role="group" aria-label="Show">{[['all', 'All'], ['college', 'Colleges'], ['brand', 'Brands']].map(([k, t]) => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{t}</button>)}</div>
+      {some.length ? <ul className="letters">{some.map((e) => <li key={e.id} className={e.kind === 'college' ? 'for' : 'against'}><header><b>{e.org}</b><span>{e.kind === 'college' ? 'College' : 'Brand'}, {new Date(e.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></header><p>{e.message}</p><footer>{e.name}, <b>{e.contact}</b></footer></li>)}</ul> : <p>None of these yet.</p>}</>; }}</List></div>;
 }
-function Topic() {
-  const [en, setEn] = useState(''), [hi, setHi] = useState(''), [msg, setMsg] = useState('');
-  const [now, setNow] = useState(null);
-  useEffect(() => { store.today().then(setNow); }, []);
-  async function save(e) { e.preventDefault(); const topic = { id: 'team-' + ist(), en: en.trim(), hi: hi.trim() }; try { await store.setToday(ist(), topic); setNow(topic); setEn(''); setHi(''); setMsg('Published. It’s on the homepage until midnight.'); } catch { setMsg('The topic wasn’t published. Try again.'); } }
-  return <form className="enquiry" onSubmit={save}><h2>Set today’s topic</h2>{now && <p>On the homepage now: <b>{now.en}</b></p>}
-    <label>Topic, as a statement people can disagree with<input required maxLength={70} value={en} onChange={(e) => setEn(e.target.value)} /></label>
-    <label>In Hindi (optional)<input lang="hi" maxLength={100} value={hi} onChange={(e) => setHi(e.target.value)} /></label>
-    <button className="btn">Publish topic</button><p role="status">{msg}</p><p className="small">Tomorrow the site goes back to its own list of seven topics.</p></form>;
+function Topic({ now, onSet }) {
+  const [en, setEn] = useState(''), [hi, setHi] = useState(''), [busy, setBusy] = useState(false);
+  async function save(e) { e.preventDefault(); setBusy(true); const topic = { id: 'team-' + ist(), en: en.trim(), hi: hi.trim() }; try { await store.setToday(ist(), topic); onSet(topic); setEn(''); setHi(''); toast('It’s on the homepage until midnight'); } catch { toast(`The topic wasn’t published. ${FAIL}`, 'bad'); } setBusy(false); }
+  return <div className="work"><form onSubmit={save}><h2>Set today’s topic</h2>
+    <Field label="A statement people can disagree with" required maxLength={70} value={en} onChange={setEn} />
+    <Field label="In Hindi (optional)" lang="hi" maxLength={100} value={hi} onChange={setHi} />
+    <p className="start"><button className="btn" disabled={busy}>{busy ? 'Publishing…' : 'Publish topic'}</button></p><p className="small">Tomorrow the site goes back to its own list of seven topics.</p></form>
+    <section className="preview-box"><h3>{en.trim() ? 'How it will look' : 'On the homepage now'}</h3><Headline preview text={en.trim() || now?.en || '…'} hi={en.trim() ? hi : now?.hi} /></section></div>;
 }

@@ -1,39 +1,35 @@
-import { useEffect, useState } from 'react';
+import { useDeferredValue, useEffect, useState, ViewTransition } from 'react';
 import { useLocation } from 'react-router';
 import { EVENTS, PROGRAMMES } from '../data/content.js';
-import { store, isOpen, ist } from '../lib/store.js';
+import { store, isOpen } from '../lib/store.js';
 import { Out, useTitle } from '../ui/Chrome.jsx';
-import { byDate } from './Home.jsx';
+import { EventRow, NextUp, byDate } from '../ui/Events.jsx';
+import { Check } from '../ui/Field.jsx';
+import { Empty } from '../ui/States.jsx';
 
-const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-export function closing(e) {
-  if (!e.closes) return 'Date on listing';
-  const n = Math.round((Date.parse(e.closes) - Date.parse(ist())) / 864e5);
-  return n < 0 ? 'Closed' : n === 0 ? 'Closes tonight' : n === 1 ? 'Closes tomorrow' : n < 15 ? `${n} days left` : `Until ${day(e.closes)}`;
-}
-/** A fuse that gets shorter over the last 30 days. */
-function Fuse({ e }) {
-  const n = Math.round((Date.parse(e.closes) - Date.parse(ist())) / 864e5) + 1;
-  return <span className={`fuse ${n < 4 ? 'hot' : ''}`} aria-hidden="true"><s style={{ width: `${Math.max(4, Math.min(100, (n / 30) * 100))}%` }} /></span>;
-}
-export function EventRow({ e }) {
-  return <article className="row"><p className="when">{closing(e)}{e.closes && <Fuse e={e} />}</p><div><h3>{e.title}</h3><p>{e.desc}</p><p className="small">{[e.kind, e.who].filter(Boolean).join(', ')}</p></div>
-    <Out className="btn line" href={e.link} aria-label={`View and apply: ${e.title}`}>View and apply</Out></article>;
-}
-const GROUPS = [['Speak', 'Find your voice'], ['Work', 'Get experience'], ['Build', 'Start something'], ['Belong', 'Meet people']];
+const GROUPS = [['All', 'Everything'], ['Speak', 'Find your voice'], ['Work', 'Get experience'], ['Build', 'Start something'], ['Belong', 'Meet people']];
+const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-');
 export default function Opportunities() {
   useTitle('Opportunities');
   const { hash } = useLocation();
   const [events, setEvents] = useState(EVENTS);
+  const [group, setGroup] = useState(() => GROUPS.find(([g]) => '#' + g.toLowerCase() === hash)?.[0] || 'All');
   const [free, setFree] = useState(false);
   useEffect(() => { store.listEvents().then(setEvents); }, []);
-  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
+  useEffect(() => { const to = GROUPS.find(([g]) => '#' + g.toLowerCase() === hash)?.[0]; if (to) setGroup(to); if (hash) document.getElementById('programmes')?.scrollIntoView(); }, [hash]);
   const open = events.filter((e) => isOpen(e)).sort(byDate);
+  const next = open.find((e) => e.closes);
+  const g = useDeferredValue(group), f = useDeferredValue(free); // the chip answers at once, the list glides after it
+  const list = PROGRAMMES.filter((p) => (g === 'All' || p.group === g) && (!f || p.cost === 'Free'));
   return <main className="page"><h1>What you can join</h1>
-    <h2>Open for applications</h2>
-    <div className="rows">{open.length ? open.map((e) => <EventRow key={e.id} e={e} />) : <p>Nothing is open today. The programmes below run all year.</p>}</div>
-    <div className="split"><h2>Running all year</h2><label className="check"><input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} /><span>Show free programmes only</span></label></div>
-    <div className="groups">{GROUPS.map(([g, title]) => <section key={g} id={g.toLowerCase()}><h3>{title}</h3><ul>{PROGRAMMES.filter((p) => p.group === g && (!free || p.cost === 'Free')).map((p) =>
-      <li key={p.name}><Out href={p.link}><b>{p.name}</b></Out><span className={p.cost === 'Free' ? 'cost' : 'cost paid'}>{p.cost}</span><p>{p.desc}</p></li>)}</ul></section>)}</div>
+    <section className="stack" aria-labelledby="open"><h2 id="open">Open for applications</h2>
+      {next && <NextUp e={next} />}
+      <div className="rows">{open.length ? open.filter((e) => e !== next).map((e) => <EventRow key={e.id} e={e} />) : <Empty title="Nothing is open today">The programmes below run all year.</Empty>}</div></section>
+    <section className="stack" id="programmes" aria-labelledby="year"><h2 id="year">Running all year</h2>
+      <div className="split"><div className="chips" role="group" aria-label="What are you looking for?">{GROUPS.map(([g, t]) => <button key={g} aria-pressed={group === g} onClick={() => setGroup(g)}>{t}</button>)}</div>
+        <Check checked={free} onChange={setFree}>Free only</Check></div>
+      <p className="sr" role="status">{list.length} programmes shown</p>
+      <ul className="programmes">{list.map((p) => <ViewTransition key={p.name} name={'p-' + slug(p.name)} default="shuffle"><li className={p.group === 'Speak' || p.group === 'Build' ? 'for' : 'against'}>
+        <Out href={p.link}><b>{p.name}</b><span>{p.desc}</span><em className={p.cost === 'Free' ? '' : 'paid'}>{p.cost}</em></Out></li></ViewTransition>)}</ul></section>
   </main>;
 }
