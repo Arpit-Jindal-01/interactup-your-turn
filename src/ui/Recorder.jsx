@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { canRecord, startRecording, MAX } from '../lib/record.js';
+import { store } from '../lib/store.js';
 import { play, loudness } from '../lib/voice.js';
 import { SIDE, Wave, PlayButton, clock } from './Take.jsx';
 
@@ -30,6 +31,7 @@ export default function Recorder({ side, onPost, invite, big }) {
     setError(''); setClip(null); ctl.current?.stop();
     if (!canRecord()) return setError('This browser can’t record. Open the page in Chrome or Safari, or type your take.');
     setStep('asking');
+    store.uid().catch(() => {}); // sign in quietly while they speak, so sending is quick
     try { const r = await startRecording(side); if (!alive.current) return r.cancel(); rec.current = r; } catch (e) {
       setStep('idle');
       return setError(e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it in your browser’s site settings, then try again. You can also type your take.'
@@ -67,7 +69,7 @@ export default function Recorder({ side, onPost, invite, big }) {
       <div className="start"><button className="mic" onClick={start} disabled={step === 'asking'}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" /><path d="M5 11.5a7 7 0 0 0 14 0M12 18.500v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         {step === 'asking' ? 'Allow the microphone' : 'Record 30 seconds'}</button>
-        <button className="textlink" onClick={() => { setError(''); setClip(null); setStep('type'); }}>Type it instead</button></div>
+        <button className="textlink" onClick={() => { setError(''); setClip(null); setStep('type'); store.uid().catch(() => {}); }}>Type it instead</button></div>
     </>}
     {step === 'live' && <div className="live"><p className="count" role="timer">{clock(MAX - secs)}</p><p className="cue" aria-live="polite">{cue}</p>
       <div className="start"><button className="mic rec" ref={meter} onClick={finish}><em aria-hidden="true" />Stop</button></div></div>}
