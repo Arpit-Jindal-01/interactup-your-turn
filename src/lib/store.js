@@ -1,4 +1,4 @@
-import { SAMPLES, FULL_SAMPLE } from '../data/samples.js';
+import { SAMPLES, DUELS } from '../data/samples.js';
 import { EVENTS, TOPICS } from '../data/content.js';
 import { rememberTurn } from './turns.js';
 import config from './firebase-config.js';
@@ -23,7 +23,7 @@ export const store = Object.fromEntries([
 ].map((n) => [n, call(n)]));
 
 store.getThread = async (id) =>
-  id === FULL_SAMPLE.id ? FULL_SAMPLE : SAMPLES.find((s) => s.id === id) || (await backend).getThread(id);
+  [...DUELS, ...SAMPLES].find((s) => s.id === id) || (await backend).getThread(id);
 
 store.listEvents = async () => {
   try {
